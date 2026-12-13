@@ -1,3 +1,4 @@
+const { decodeSignedEvmTx, hashSignedEvmTx } = require('../evmTx');
 const {
   DEMO_TOKENS_BY_NETWORK,
   NETWORK_DEFAULTS,
@@ -16,6 +17,22 @@ function ok(data) {
 
 function buildTokenKey(networkId, address) {
   return `${networkId}_${address || ''}`;
+}
+
+function sameTokenAddress(networkId, left, right) {
+  const nativeSentinel = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+  const canon = (value) => {
+    const normalized = normalizeAddress(networkId, value || '');
+    if (
+      !normalized ||
+      normalized === nativeSentinel ||
+      normalized === 'native'
+    ) {
+      return '';
+    }
+    return normalized;
+  };
+  return canon(left) === canon(right);
 }
 
 function buildEmptyTokenSection() {
@@ -207,6 +224,7 @@ function handleWalletRoute({
   // Token search & search-batch
   if (pathname === '/wallet/v1/account/token/search') {
     const networkId = body?.networkId || query.get('networkId') || 'evm--1';
+    const accountAddress = body?.accountAddress || '';
     const keywords = String(
       body?.keywords || query.get('keywords') || '',
     ).toLowerCase();
@@ -214,12 +232,13 @@ function handleWalletRoute({
       ? body.contractList
       : [];
     const tokens = DEMO_TOKENS_BY_NETWORK[networkId] || [];
+    const balances = accountAddress
+      ? ledger.getTokenBalances(networkId, accountAddress)
+      : [];
     const matched = tokens.filter((t) => {
       if (contractList.length > 0) {
-        return contractList.some(
-          (c) =>
-            normalizeAddress(networkId, c) ===
-            normalizeAddress(networkId, t.address),
+        return contractList.some((c) =>
+          sameTokenAddress(networkId, c, t.address),
         );
       }
       if (keywords) {
@@ -234,23 +253,28 @@ function handleWalletRoute({
     return {
       status: 200,
       body: ok(
-        matched.map((t) => ({
-          info: {
-            decimals: t.decimals,
-            name: t.name,
-            symbol: t.symbol,
-            address: t.address,
-            logoURI: t.logoURI,
-            isNative: t.isNative,
-            networkId,
-            coingeckoId: t.coingeckoId,
-          },
-          balance: '0',
-          balanceParsed: '0',
-          fiatValue: '0',
-          price: t.price,
-          price24h: t.price24h,
-        })),
+        matched.map((t) => {
+          const hit = balances.find((b) =>
+            sameTokenAddress(networkId, b.address, t.address),
+          );
+          return {
+            info: {
+              decimals: t.decimals,
+              name: t.name,
+              symbol: t.symbol,
+              address: t.address,
+              logoURI: t.logoURI,
+              isNative: t.isNative,
+              networkId,
+              coingeckoId: t.coingeckoId,
+            },
+            balance: hit?.balance || '0',
+            balanceParsed: hit?.balanceParsed || t.defaultBalanceParsed || '0',
+            fiatValue: hit?.fiatValue || '0',
+            price: hit?.price ?? t.price,
+            price24h: hit?.price24h ?? t.price24h,
+          };
+        }),
       ),
     };
   }
@@ -298,6 +322,48 @@ function handleWalletRoute({
 
   if (pathname === '/wallet/v1/account/badges') {
     return { status: 200, body: ok({}) };
+  }
+
+  if (
+    pathname === '/wallet/v1/account/validate-address' ||
+    pathname === '/wallet/v1/account/validate-address-batch'
+  ) {
+    const networkId =
+      query.get('networkId') ||
+      body?.networkId ||
+      body?.networkIdList?.[0] ||
+      'evm--1';
+    const accountAddress =
+      query.get('accountAddress') || body?.accountAddress || '';
+    const isEvm = String(networkId).startsWith('evm--');
+    const isValid = isEvm
+      ? /^0x[0-9a-fA-F]{40}$/.test(accountAddress)
+      : accountAddress.trim().length >= 8;
+    const validation = {
+      isValid,
+      normalizedAddress: isEvm ? accountAddress.toLowerCase() : accountAddress,
+      displayAddress: accountAddress,
+    };
+    if (pathname.endsWith('-batch')) {
+      const networkIdList = Array.isArray(body?.networkIdList)
+        ? body.networkIdList
+        : [networkId];
+      const data = {};
+      for (const id of networkIdList) {
+        const chainIsEvm = String(id).startsWith('evm--');
+        data[id] = {
+          isValid: chainIsEvm
+            ? /^0x[0-9a-fA-F]{40}$/.test(accountAddress)
+            : accountAddress.trim().length >= 8,
+          normalizedAddress: chainIsEvm
+            ? accountAddress.toLowerCase()
+            : accountAddress,
+          displayAddress: accountAddress,
+        };
+      }
+      return { status: 200, body: ok(data) };
+    }
+    return { status: 200, body: ok(validation) };
   }
 
   // Estimate fee
@@ -432,13 +498,17 @@ function handleWalletRoute({
   if (pathname === '/wallet/v1/account/send-transaction') {
     const networkId = body?.networkId || 'evm--1';
     const accountAddress = body?.accountAddress || '';
-    const toAddress = body?.toAddress || accountAddress;
+    const decoded = decodeSignedEvmTx(body?.tx);
+    const toAddress = decoded?.to || body?.toAddress || accountAddress;
+    const amountParsed = decoded?.amountParsed || body?.amount || '0.01';
+    const feeParsed = decoded?.feeParsed;
     const { txid } = ledger.recordBroadcastTx({
       networkId,
       fromAddress: accountAddress,
       toAddress,
-      amountParsed: body?.amount || '0.01',
-      txid: body?.txid,
+      amountParsed,
+      ...(feeParsed ? { feeParsed } : {}),
+      txid: body?.txid || hashSignedEvmTx(body?.tx),
     });
     return {
       status: 200,

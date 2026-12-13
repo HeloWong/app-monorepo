@@ -4,12 +4,23 @@ function trimTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
+function isDemoStandaloneBuild(): boolean {
+  return (
+    process.env.ONEKEY_DEMO_STANDALONE === 'true' &&
+    process.env.ONEKEY_DEMO_MOCK === 'true'
+  );
+}
+
+function isDemoEnvAllowed(): boolean {
+  return Boolean(platformEnv.isDev || isDemoStandaloneBuild());
+}
+
 export function isDemoMockEnabled(): boolean {
-  return Boolean(platformEnv.isDev && process.env.ONEKEY_DEMO_MOCK === 'true');
+  return process.env.ONEKEY_DEMO_MOCK === 'true' && isDemoEnvAllowed();
 }
 
 export function isMockHardwareEnabled(): boolean {
-  if (!platformEnv.isDev) {
+  if (!isDemoEnvAllowed()) {
     return false;
   }
   if (process.env.ONEKEY_MOCK_HARDWARE === 'true') {

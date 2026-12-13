@@ -41,4 +41,11 @@ describe('logoutPurchasesSdk native', () => {
     await expect(logoutPurchasesSdk()).resolves.toBe(true);
     expect(mockLogOut).toHaveBeenCalledTimes(2);
   });
+
+  it('treats an unconfigured RevenueCat SDK as already logged out', async () => {
+    mockLogOut.mockRejectedValueOnce(
+      new Error('There is no singleton instance. Configure Purchases first.'),
+    );
+    await expect(logoutPurchasesSdk()).resolves.toBe(true);
+  });
 });

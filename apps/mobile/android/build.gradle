@@ -122,5 +122,32 @@ allprojects {
             }
         }
     }
-    
+
+}
+
+// AGP passes -DCMAKE_OBJECT_PATH_MAX=1024. On Windows that keeps object paths
+// above MAX_PATH, and ninja then fails to create them.
+subprojects { subproject ->
+    def limitWindowsCMakeObjectPaths = {
+        if (!System.getProperty("os.name").toLowerCase().contains("windows")) {
+            return
+        }
+        def androidExtension = subproject.extensions.findByName("android")
+        def hasCmakePath = androidExtension?.externalNativeBuild?.cmake?.path != null
+        // The React Native app CMake path is assigned later, in finalizeDsl.
+        def isReactApp = subproject.plugins.hasPlugin("com.facebook.react")
+        if (androidExtension == null || (!hasCmakePath && !isReactApp)) {
+            return
+        }
+        def arguments = androidExtension.defaultConfig.externalNativeBuild.cmake.arguments
+        arguments.removeAll { argument ->
+            argument.startsWith("-DCMAKE_OBJECT_PATH_MAX=")
+        }
+        arguments.add("-DCMAKE_OBJECT_PATH_MAX=250")
+    }
+    if (subproject.state.executed) {
+        limitWindowsCMakeObjectPaths()
+    } else {
+        subproject.afterEvaluate limitWindowsCMakeObjectPaths
+    }
 }

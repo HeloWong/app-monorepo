@@ -417,3 +417,29 @@ describe('isSimilarAddress', () => {
     ).toBe(true);
   });
 });
+
+describe('buildAccountLocalAssetsKey', () => {
+  const previousDemoMock = process.env.ONEKEY_DEMO_MOCK;
+
+  afterEach(() => {
+    if (previousDemoMock === undefined) {
+      delete process.env.ONEKEY_DEMO_MOCK;
+    } else {
+      process.env.ONEKEY_DEMO_MOCK = previousDemoMock;
+    }
+  });
+
+  test('requires an address outside demo mode', () => {
+    delete process.env.ONEKEY_DEMO_MOCK;
+    expect(() =>
+      accountUtils.buildAccountLocalAssetsKey({ networkId: 'evm--1' }),
+    ).toThrow('accountAddress or xpub is required');
+  });
+
+  test('uses a stable empty key in demo mode', () => {
+    process.env.ONEKEY_DEMO_MOCK = 'true';
+    expect(
+      accountUtils.buildAccountLocalAssetsKey({ networkId: 'evm--1' }),
+    ).toBe('evm--1_empty_account');
+  });
+});

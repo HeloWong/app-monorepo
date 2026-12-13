@@ -19,6 +19,12 @@ type IAppModule = typeof import('./App');
 ).__ONEKEY_RUNTIME_KIND__ = 'main';
 
 require('@onekeyhq/shared/src/polyfills');
+if (process.env.ONEKEY_DEMO_MOCK === 'true') {
+  // Demo builds should look like the shipping app. Dev LogBox banners cover
+  // the tab bar and the asset list.
+  const { LogBox } = require('react-native') as typeof import('react-native');
+  LogBox.ignoreAllLogs(true);
+}
 const { prepareNativePromiseRejectionTracker } =
   require('@onekeyhq/shared/src/errors/nativePromiseRejectionTracker.native') as typeof import('@onekeyhq/shared/src/errors/nativePromiseRejectionTracker.native');
 prepareNativePromiseRejectionTracker();

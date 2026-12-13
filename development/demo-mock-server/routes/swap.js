@@ -12,21 +12,81 @@ function ok(data) {
   };
 }
 
+function canonicalTokenAddress(networkId, contractAddress) {
+  const norm = normalizeAddress(networkId, contractAddress || '');
+  // Swap asks for the native asset with an empty address or the 0xeeee sentinel.
+  if (
+    !norm ||
+    norm === '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' ||
+    norm === 'native'
+  ) {
+    return '';
+  }
+  return norm;
+}
+
 function findTokenMeta(networkId, contractAddress) {
   const list =
     DEMO_TOKENS_BY_NETWORK[networkId] || DEMO_TOKENS_BY_NETWORK['evm--1'];
-  const norm = normalizeAddress(networkId, contractAddress || '');
+  const norm = canonicalTokenAddress(networkId, contractAddress);
   return (
-    list.find((t) => normalizeAddress(networkId, t.address) === norm) || {
+    list.find((t) => canonicalTokenAddress(networkId, t.address) === norm) || {
       address: norm,
       name: norm ? 'Demo Token' : 'Ethereum',
       symbol: norm ? 'TOKEN' : 'ETH',
       decimals: norm ? 6 : 18,
       isNative: !norm,
       price: norm ? 1 : 2500,
+      defaultBalanceParsed: norm ? '0' : '2.5',
       logoURI: 'https://uni.onekey-asset.com/static/chain/eth.png',
     }
   );
+}
+
+function resolveBalanceFields({ ledger, networkId, accountAddress, meta }) {
+  const fallbackParsed = String(meta.defaultBalanceParsed || '0');
+  const fallback = {
+    balanceParsed: fallbackParsed,
+    fiatValue: (Number(fallbackParsed) * Number(meta.price || 0)).toFixed(2),
+  };
+  if (!ledger || !accountAddress) {
+    return fallback;
+  }
+  const balances = ledger.getTokenBalances(networkId, accountAddress);
+  const norm = canonicalTokenAddress(networkId, meta.address || '');
+  const hit = balances.find(
+    (item) => canonicalTokenAddress(networkId, item.address) === norm,
+  );
+  if (!hit) {
+    return fallback;
+  }
+  return {
+    balance: hit.balance,
+    balanceParsed: hit.balanceParsed,
+    fiatValue: hit.fiatValue,
+  };
+}
+
+function buildSwapTokenPayload({ ledger, networkId, accountAddress, token }) {
+  return {
+    networkId,
+    contractAddress: token.address,
+    name: token.name,
+    symbol: token.symbol,
+    decimals: token.decimals,
+    logoURI: token.logoURI,
+    isNative: Boolean(token.isNative),
+    price: String(token.price),
+    riskLevel: 1,
+    supportProtocol: true,
+    balanceMultiplier: '1',
+    ...resolveBalanceFields({
+      ledger,
+      networkId,
+      accountAddress,
+      meta: token,
+    }),
+  };
 }
 
 function buildSwapQuoteItem({
@@ -154,11 +214,20 @@ function handleSwapRoute({
       Connection: 'keep-alive',
       'Access-Control-Allow-Origin': '*',
     });
+    // The client treats a message with autoSuggestedSlippage or totalQuoteCount
+    // as metadata. A provider result is only accepted as { data: [quote] }.
     res.write(`data: ${JSON.stringify({ totalQuoteCount: 1, eventId })}\n\n`);
     res.write(
-      `data: ${JSON.stringify({ autoSuggestedSlippage: 0.5, eventId })}\n\n`,
+      `data: ${JSON.stringify({
+        autoSuggestedSlippage: 0.5,
+        eventId,
+        fromNetworkId,
+        toNetworkId,
+        fromTokenAddress: quote.fromTokenInfo.contractAddress,
+        toTokenAddress: quote.toTokenInfo.contractAddress,
+      })}\n\n`,
     );
-    res.write(`data: ${JSON.stringify(quote)}\n\n`);
+    res.write(`data: ${JSON.stringify({ data: [quote] })}\n\n`);
     res.write(`event: done\ndata: {}\n\n`);
     res.end();
     return { handledRaw: true };
@@ -207,22 +276,17 @@ function handleSwapRoute({
   if (pathname === '/swap/v1/token/detail') {
     const networkId = query.get('networkId') || 'evm--1';
     const contractAddress = query.get('contractAddress') || '';
+    const accountAddress = query.get('accountAddress') || '';
     const meta = findTokenMeta(networkId, contractAddress);
     return {
       status: 200,
       body: ok([
-        {
+        buildSwapTokenPayload({
+          ledger,
           networkId,
-          contractAddress: meta.address,
-          name: meta.name,
-          symbol: meta.symbol,
-          decimals: meta.decimals,
-          logoURI: meta.logoURI,
-          riskLevel: 1,
-          isNative: Boolean(meta.isNative),
-          price: String(meta.price),
-          supportProtocol: true,
-        },
+          accountAddress,
+          token: meta,
+        }),
       ]),
     };
   }
@@ -326,6 +390,33 @@ function handleSwapRoute({
       status: 200,
       body: ok({ isMainlandIp: false, restricted: false }),
     };
+  }
+
+  if (pathname === '/swap/v1/tokens' || pathname === '/swap/v1/swap-tokens') {
+    const networkId = query.get('networkId') || body?.networkId || 'evm--1';
+    const accountAddress =
+      query.get('accountAddress') || body?.accountAddress || '';
+    const tokens =
+      DEMO_TOKENS_BY_NETWORK[networkId] ||
+      DEMO_TOKENS_BY_NETWORK['evm--1'] ||
+      [];
+    return {
+      status: 200,
+      body: ok(
+        tokens.map((token) =>
+          buildSwapTokenPayload({
+            ledger,
+            networkId,
+            accountAddress,
+            token,
+          }),
+        ),
+      ),
+    };
+  }
+
+  if (pathname === '/swap/v1/limit-orders') {
+    return { status: 200, body: ok([]) };
   }
 
   const hit = fixtures.match(

@@ -302,6 +302,11 @@ export interface IDeviceStageProps {
    */
   onClose?: () => void;
   /**
+   * Demo stand-in for pressing confirm on a mock cold wallet. Real
+   * hardware leaves this unset.
+   */
+  onMockDeviceAck?: () => void;
+  /**
    * The error notice's own exit, requested after its readable hold. Kept
    * apart from `onClose` on purpose: the notice leaves the app live
    * (OK-64696), so the hold can run out just as the person starts the

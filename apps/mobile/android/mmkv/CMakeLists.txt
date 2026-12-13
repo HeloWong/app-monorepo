@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.13)
 project(mmkv)
 
+if(CMAKE_HOST_WIN32)
+  # Object paths include the absolute MMKV source path. That exceeds MAX_PATH
+  # when the Android Gradle Plugin raises CMAKE_OBJECT_PATH_MAX to 1024.
+  set(CMAKE_OBJECT_PATH_MAX 250)
+endif()
+
 if(NOT DEFINED MMKV_SOURCE_DIR)
     message(FATAL_ERROR "MMKV_SOURCE_DIR must point to the verified MMKV sources")
 endif()

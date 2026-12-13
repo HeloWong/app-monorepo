@@ -32,6 +32,12 @@ export class SimpleDbEntityLocalNFTs extends SimpleDbEntityBase<ILocalNFTs> {
     nfts: IAccountNFT[];
   }) {
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return;
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
 

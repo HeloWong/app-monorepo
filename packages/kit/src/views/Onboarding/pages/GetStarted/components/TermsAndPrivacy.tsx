@@ -25,11 +25,12 @@ export function TermsAndPrivacy(props?: ITermsAndPrivacyProps) {
     useTermsAndPrivacyLinks();
 
   const renderAnchor = useCallback(
-    (link: string, chunks: string[]) =>
+    (link: string, chunks: string[], key: string) =>
       // Due to bugs such as the onPress event of the Text component,
       //  only the last of multiple Anchors will take effect.
       platformEnv.isNative ? (
         <SizableText
+          key={key}
           onPress={() => {
             openUrlExternal(link);
           }}
@@ -41,6 +42,7 @@ export function TermsAndPrivacy(props?: ITermsAndPrivacyProps) {
         </SizableText>
       ) : (
         <Anchor
+          key={key}
           href={link}
           size="$bodySm"
           color="$text"
@@ -57,12 +59,12 @@ export function TermsAndPrivacy(props?: ITermsAndPrivacyProps) {
   );
 
   const renderTermsTag: FormatXMLElementFn<string, any> = useCallback(
-    (chunks: string[]) => renderAnchor(termsLink, chunks),
+    (chunks: string[]) => renderAnchor(termsLink, chunks, 'terms'),
     [renderAnchor, termsLink],
   );
 
   const renderPrivacyTag: FormatXMLElementFn<string, any> = useCallback(
-    (chunks: string[]) => renderAnchor(privacyLink, chunks),
+    (chunks: string[]) => renderAnchor(privacyLink, chunks, 'privacy'),
     [privacyLink, renderAnchor],
   );
 

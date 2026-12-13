@@ -5,7 +5,11 @@ import * as BitcoinJS from 'bitcoinjs-lib';
 
 import { CoreSDKLoader } from '@onekeyhq/shared/src/hardware/instance';
 
-import { createMockOneKeyHardwareSDK } from './MockOneKeyHardwareSDK';
+import {
+  createMockOneKeyHardwareSDK,
+  resetMockHardwareSessionForTest,
+  setMockHardwareOperatorAckRequiredForTest,
+} from './MockOneKeyHardwareSDK';
 
 describe('MockOneKeyHardwareSDK', () => {
   it('discovers mock devices, runs PIN & button UI lifecycle, and produces valid EVM/BTC/SOL signatures', async () => {
@@ -20,6 +24,16 @@ describe('MockOneKeyHardwareSDK', () => {
 
     const featuresResp = await sdk.getFeatures(proDevice.connectId || '');
     expect(featuresResp.success).toBe(true);
+
+    const firmwareResp = await sdk.checkAllFirmwareRelease(
+      proDevice.connectId || '',
+    );
+    expect(firmwareResp.success).toBe(true);
+    if (firmwareResp.success) {
+      expect(firmwareResp.payload.firmware.status).toBe('valid');
+      expect(firmwareResp.payload.ble.shouldUpdate).toBe(false);
+      expect(firmwareResp.payload.targetsToUpdate).toEqual([]);
+    }
 
     const observedEvents: string[] = [];
     const listener = (evt: { type: string }) => {
@@ -195,6 +209,67 @@ describe('MockOneKeyHardwareSDK', () => {
       }
     } finally {
       sdk.off(UI_EVENT, listener);
+    }
+  }, 20_000);
+
+  it('holds the cold-wallet PIN and confirm until the operator acknowledges them', async () => {
+    resetMockHardwareSessionForTest();
+    setMockHardwareOperatorAckRequiredForTest(true);
+    const sdk = await createMockOneKeyHardwareSDK();
+    const acknowledge = (
+      sdk as unknown as { confirmPendingInteraction: () => boolean }
+    ).confirmPendingInteraction.bind(sdk);
+    const { UI_EVENT, UI_REQUEST } = await CoreSDKLoader();
+    const searchResp = await sdk.searchDevices();
+    expect(searchResp.success).toBe(true);
+    if (!searchResp.success) {
+      return;
+    }
+    const proDevice = searchResp.payload[0];
+    const seen: string[] = [];
+    sdk.on(UI_EVENT, (evt: { type: string }) => {
+      seen.push(evt.type);
+    });
+
+    const pending = sdk.evmSignTransaction(
+      proDevice.connectId || '',
+      proDevice.deviceId || '',
+      {
+        path: "m/44'/60'/0'/0/0",
+        transaction: {
+          to: '0x71c7656ec7ab88b098defb751b7401b5f6d8976f',
+          value: '0x1',
+          gasLimit: '0x5208',
+          nonce: '0x0',
+          chainId: 1,
+          maxFeePerGas: '0x1',
+          maxPriorityFeePerGas: '0x1',
+          data: '0x',
+        },
+      },
+    );
+    const timedOut = Symbol('timedOut');
+    const raced = await Promise.race([
+      pending,
+      new Promise((resolve) => setTimeout(() => resolve(timedOut), 300)),
+    ]);
+    expect(raced).toBe(timedOut);
+    expect(seen).toContain(UI_REQUEST.REQUEST_PIN);
+    expect(acknowledge()).toBe(true);
+
+    const stillWaiting = await Promise.race([
+      pending,
+      new Promise((resolve) => setTimeout(() => resolve(timedOut), 300)),
+    ]);
+    expect(stillWaiting).toBe(timedOut);
+    expect(seen).toContain(UI_REQUEST.REQUEST_BUTTON);
+    expect(acknowledge()).toBe(true);
+
+    try {
+      const signed = await pending;
+      expect(signed.success).toBe(true);
+    } finally {
+      resetMockHardwareSessionForTest();
     }
   });
 });

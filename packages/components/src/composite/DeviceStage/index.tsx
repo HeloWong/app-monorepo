@@ -576,6 +576,7 @@ export function DeviceStage({
   connectionType,
   waitStalled,
   onClose,
+  onMockDeviceAck,
   onErrorNoticeExpire,
   errorNoticeKey,
   confirmDetails,
@@ -1669,6 +1670,17 @@ export function DeviceStage({
               state, in the tail the way confirm's payload card rides —
               the switch is written, this request still ends on the
               device. */}
+          {step === 'enterPin' && onMockDeviceAck ? (
+            <Button
+              testID="device-stage-mock-device-ack"
+              variant="primary"
+              size="large"
+              mt="$4"
+              onPress={onMockDeviceAck}
+            >
+              {intl.formatMessage({ id: ETranslations.global_confirm })}
+            </Button>
+          ) : null}
           {pinSwitchBannerShown ? (
             <XStack
               borderRadius="$6"
@@ -1715,8 +1727,10 @@ export function DeviceStage({
     confirmMessage,
     intl,
     panelMeasureHandlers,
+    onMockDeviceAck,
     pinSwitchBannerShown,
     pinSwitchSlot,
+    step,
     deviceBadge,
     spacerFlowStyle,
     stageAnimated,
@@ -2398,6 +2412,14 @@ export function DeviceStage({
         px={CAPSULE_ROW.paddingX}
         gap={CAPSULE_ROW.gap}
         alignItems="center"
+        testID={
+          step === 'confirm' && onMockDeviceAck
+            ? 'device-stage-mock-device-ack'
+            : undefined
+        }
+        onPress={
+          step === 'confirm' && onMockDeviceAck ? onMockDeviceAck : undefined
+        }
         {...getCapsuleAccessibilityProps(capsuleGlyph, capsuleText.title)}
       >
         {/* The device's capsule seat, held open: the one standing replica
@@ -2469,6 +2491,8 @@ export function DeviceStage({
       bluetoothBadgePaused,
       capsuleGlyph,
       capsuleText,
+      onMockDeviceAck,
+      step,
       transferTitle,
       pose,
       transferAccessibilityValue,

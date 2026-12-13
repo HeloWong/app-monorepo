@@ -19,6 +19,7 @@ import {
 } from '@onekeyhq/shared/src/background/backgroundDecorators';
 import { makeTimeoutPromise } from '@onekeyhq/shared/src/background/backgroundUtils';
 import { HARDWARE_SDK_VERSION } from '@onekeyhq/shared/src/config/appConfig';
+import { isMockHardwareEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { BTC_FIRST_TAPROOT_PATH } from '@onekeyhq/shared/src/consts/chainConsts';
 import { WALLET_TYPE_HW } from '@onekeyhq/shared/src/consts/dbConsts';
 import {
@@ -1405,6 +1406,17 @@ class ServiceHardware extends ServiceBase {
       );
     }
     instance.uiResponse(response);
+  }
+
+  @backgroundMethod()
+  async confirmMockHardwarePrompt(): Promise<boolean> {
+    if (!isMockHardwareEnabled()) {
+      return false;
+    }
+    const instance = this.activeHardwareSDKInstance as {
+      confirmPendingInteraction?: () => boolean;
+    };
+    return Boolean(instance?.confirmPendingInteraction?.());
   }
 
   private async assertOneKeySdkConnectId(connectId: string | undefined) {

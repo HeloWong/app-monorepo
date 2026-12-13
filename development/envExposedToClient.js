@@ -43,8 +43,9 @@ function buildEnvExposedToClientDangerously({ platform }) {
     'SUPABASE_PUBLIC_API_KEY',
     // Native background thread split-bundle feature flag
     'ENABLE_NATIVE_BACKGROUND_THREAD',
-    // Dev-only demo mock mode flags
+    // Dev-only demo mock mode flags (ONEKEY_DEMO_STANDALONE only for demo APK builds)
     'ONEKEY_DEMO_MOCK',
+    'ONEKEY_DEMO_STANDALONE',
     'ONEKEY_MOCK_SERVER_URL',
     'ONEKEY_MOCK_HARDWARE',
   ];

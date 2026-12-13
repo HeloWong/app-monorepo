@@ -182,9 +182,49 @@ function getIosBuildSettings() {
   ];
 }
 
+function getAndroidGradleInvocation(platform = process.platform) {
+  // cspell:ignore gradlew
+  // Windows ships gradlew.bat. spawn cannot execute the wrapper script.
+  if (platform === 'win32') {
+    return { command: 'gradlew.bat', shell: true };
+  }
+  return { command: './gradlew', shell: false };
+}
+
+function getZipEntryListInvocation(platform = process.platform) {
+  // Windows does not ship Info-ZIP. tar lists zip entries with the same paths.
+  if (platform === 'win32') {
+    return { command: 'tar', args: ['-tf'] };
+  }
+  return { command: 'unzip', args: ['-Z1'] };
+}
+
+function assertSingleArm64Apk(apkPath) {
+  const zipListing = getZipEntryListInvocation();
+  const entries = runForOutput(zipListing.command, [
+    ...zipListing.args,
+    apkPath,
+  ])
+    .split(/\r?\n/u)
+    .filter(Boolean);
+  const architectures = [
+    ...new Set(
+      entries
+        .map((entry) => entry.match(/^lib\/([^/]+)\//u)?.[1])
+        .filter(Boolean),
+    ),
+  ].toSorted();
+  if (architectures.length !== 1 || architectures[0] !== 'arm64-v8a') {
+    throw new Error(
+      `[buildMobileDevShell] Android APK architectures are invalid: ${architectures.join(',')}.`,
+    );
+  }
+}
+
 function buildAndroid({ artifactPath }) {
+  const gradle = getAndroidGradleInvocation();
   runChecked(
-    './gradlew',
+    gradle.command,
     [
       'assembleProdDebug',
       '-PreactNativeArchitectures=arm64-v8a',
@@ -193,6 +233,7 @@ function buildAndroid({ artifactPath }) {
     {
       cwd: path.join(MOBILE_ROOT, 'android'),
       env: getNativeBuildEnvironment(),
+      shell: gradle.shell,
     },
   );
   const outputDirectory = path.join(
@@ -207,21 +248,7 @@ function buildAndroid({ artifactPath }) {
       `[buildMobileDevShell] Expected one Android APK, found ${apks.length}.`,
     );
   }
-  const entries = runForOutput('unzip', ['-Z1', apks[0]])
-    .split('\n')
-    .filter(Boolean);
-  const architectures = [
-    ...new Set(
-      entries
-        .map((entry) => entry.match(/^lib\/([^/]+)\//u)?.[1])
-        .filter(Boolean),
-    ),
-  ].toSorted();
-  if (architectures.length !== 1 || architectures[0] !== 'arm64-v8a') {
-    throw new Error(
-      `[buildMobileDevShell] Android APK architectures are invalid: ${architectures.join(',')}.`,
-    );
-  }
+  assertSingleArm64Apk(apks[0]);
   fs.copyFileSync(apks[0], artifactPath);
 }
 
@@ -581,9 +608,11 @@ if (require.main === module) {
 module.exports = {
   assertIosProductionInfoPlistIsolated,
   buildMobileDevShell,
+  getAndroidGradleInvocation,
   getIosBuildSettings,
   getIosDevShellInfoPlistEntries,
   getNativeBuildEnvironment,
+  getZipEntryListInvocation,
   injectIosDevShellInfoPlist,
   installIosPods,
   packageIosSimulatorApp,

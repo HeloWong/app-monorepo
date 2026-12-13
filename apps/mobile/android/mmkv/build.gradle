@@ -6,6 +6,8 @@ def preparedSource = providers.exec {
     commandLine 'node', new File(repositoryRoot, 'development/scripts/prepare-mmkv-source.js')
 }.standardOutput.asText.get().trim()
 def mmkvSource = new File(preparedSource)
+// CMake parses backslashes inside quoted paths as escapes, so D:\android becomes \a.
+def mmkvSourceDir = mmkvSource.absolutePath.replace('\\', '/')
 def architectures = rootProject.findProperty('reactNativeArchitectures')?.split(',') ?: ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
 
 android {
@@ -19,7 +21,7 @@ android {
         buildConfigField 'String', 'FLAVOR', '"SharedCpp"'
         externalNativeBuild {
             cmake {
-                arguments '-DANDROID_STL=c++_shared', "-DMMKV_SOURCE_DIR=${mmkvSource.absolutePath}"
+                arguments '-DANDROID_STL=c++_shared', "-DMMKV_SOURCE_DIR=${mmkvSourceDir}", '-DCMAKE_OBJECT_PATH_MAX=250'
                 cppFlags '-DMMKV_STL_SHARED=1'
                 abiFilters(*architectures)
             }

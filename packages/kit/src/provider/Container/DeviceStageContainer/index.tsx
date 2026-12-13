@@ -26,6 +26,7 @@ import {
 } from '@onekeyhq/kit-bg/src/states/jotai/atoms';
 import type { IDeviceStageState } from '@onekeyhq/kit-bg/src/states/jotai/atoms';
 import { HARDWARE_TROUBLESHOOTING_URL } from '@onekeyhq/shared/src/config/appConfig';
+import { isMockHardwareEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { OneKeyLocalError } from '@onekeyhq/shared/src/errors';
 import {
   EAppEventBusNames,
@@ -245,6 +246,9 @@ function DeviceStageContainerCmp() {
     ],
   );
   const handleClose = useCallback(() => handleExit('close'), [handleExit]);
+  const handleMockDeviceAck = useCallback(() => {
+    void backgroundApiProxy.serviceHardware.confirmMockHardwarePrompt();
+  }, []);
 
   // Android back (and Escape) while the stage is up: the close once the
   // exit is allowed, swallowed before that — never the screen underneath,
@@ -666,6 +670,11 @@ function DeviceStageContainerCmp() {
       onQrRenderReady={handleQrRenderReady}
       onQrBack={stage?.qrValueUr ? handleQrBack : undefined}
       onClose={closable ? handleClose : undefined}
+      onMockDeviceAck={
+        isMockHardwareEnabled() && (step === 'enterPin' || step === 'confirm')
+          ? handleMockDeviceAck
+          : undefined
+      }
       onErrorNoticeExpire={retireErrorOutcome}
       errorNoticeKey={
         step === 'error' ? deviceStageOutcomeKey(stage) : undefined

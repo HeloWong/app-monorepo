@@ -14,9 +14,11 @@ const yaml = require('yaml');
 const devVendorConfig = require('../../dev-vendor.config');
 const {
   assertIosProductionInfoPlistIsolated,
+  getAndroidGradleInvocation,
   getIosBuildSettings,
   getIosDevShellInfoPlistEntries,
   getNativeBuildEnvironment,
+  getZipEntryListInvocation,
   injectIosDevShellInfoPlist,
   installIosPods,
   packageIosSimulatorApp,
@@ -30,6 +32,25 @@ describe('build-mobile-dev-shell', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     spawnSync.mockReturnValue({ status: 0, stdout: '' });
+  });
+
+  it('uses the Windows Gradle wrapper and bsdtar when listing APK entries', () => {
+    expect(getAndroidGradleInvocation('win32')).toEqual({
+      command: 'gradlew.bat',
+      shell: true,
+    });
+    expect(getAndroidGradleInvocation('linux')).toEqual({
+      command: './gradlew',
+      shell: false,
+    });
+    expect(getZipEntryListInvocation('win32')).toEqual({
+      command: 'tar',
+      args: ['-tf'],
+    });
+    expect(getZipEntryListInvocation('darwin')).toEqual({
+      command: 'unzip',
+      args: ['-Z1'],
+    });
   });
 
   it.each([false, true])(

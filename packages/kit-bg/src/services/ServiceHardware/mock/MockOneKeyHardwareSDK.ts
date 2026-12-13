@@ -21,6 +21,7 @@ import {
   secp256k1,
   uncompressPublicKey,
 } from '@onekeyhq/core/src/secret';
+import { isMockHardwareEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { CoreSDKLoader } from '@onekeyhq/shared/src/hardware/instance';
 import hexUtils from '@onekeyhq/shared/src/utils/hexUtils';
 import { EMessageTypesEth } from '@onekeyhq/shared/types/message';
@@ -201,6 +202,21 @@ function buildMockFeatures(spec: IMockDeviceSpec): Features {
   } as unknown as Features;
 }
 
+let forceOperatorAckForTest = false;
+
+/** Tests opt into the same wait the demo uses, without the dev-bundle flag. */
+export function setMockHardwareOperatorAckRequiredForTest(required: boolean) {
+  forceOperatorAckForTest = required;
+}
+
+function shouldWaitForHardwareOperator() {
+  // Jest keeps the short auto-confirm. The running demo waits for a tap.
+  const runningUnderJest = Boolean(process.env.JEST_WORKER_ID);
+  return (
+    forceOperatorAckForTest || (!runningUnderJest && isMockHardwareEnabled())
+  );
+}
+
 class MockOneKeyHardwareSDK extends EventEmitter {
   private seedPromise: Promise<Buffer> | undefined;
 
@@ -210,7 +226,26 @@ class MockOneKeyHardwareSDK extends EventEmitter {
     | { resolve: (pin: string) => void; reject: (err: Error) => void }
     | undefined;
 
+  private activeButtonResolver: (() => void) | undefined;
+
   private activeCancelHandlers = new Set<() => void>();
+
+  /** Demo stand-in for pressing the cold wallet: PIN first, then the confirm key. */
+  confirmPendingInteraction(): boolean {
+    if (this.activePinResolver) {
+      const resolver = this.activePinResolver;
+      this.activePinResolver = undefined;
+      resolver.resolve('123456');
+      return true;
+    }
+    if (this.activeButtonResolver) {
+      const resolve = this.activeButtonResolver;
+      this.activeButtonResolver = undefined;
+      resolve();
+      return true;
+    }
+    return false;
+  }
 
   private async getSeed(): Promise<Buffer> {
     if (!this.seedPromise) {
@@ -318,18 +353,22 @@ class MockOneKeyHardwareSDK extends EventEmitter {
         });
 
         await new Promise<string>((resolve, reject) => {
-          const autoUnlockTimer = setTimeout(
-            () => {
-              if (this.activePinResolver) {
-                this.activePinResolver = undefined;
-                resolve('123456');
-              }
-            },
-            Math.max(autoConfirmDelayMs, 600),
-          );
+          const autoUnlockTimer = shouldWaitForHardwareOperator()
+            ? undefined
+            : setTimeout(
+                () => {
+                  if (this.activePinResolver) {
+                    this.activePinResolver = undefined;
+                    resolve('123456');
+                  }
+                },
+                Math.max(autoConfirmDelayMs, 600),
+              );
 
           const onCancel = () => {
-            clearTimeout(autoUnlockTimer);
+            if (autoUnlockTimer !== undefined) {
+              clearTimeout(autoUnlockTimer);
+            }
             this.activePinResolver = undefined;
             this.activeCancelHandlers.delete(onCancel);
             reject(new Error('Action cancelled by user'));
@@ -337,12 +376,16 @@ class MockOneKeyHardwareSDK extends EventEmitter {
           this.activeCancelHandlers.add(onCancel);
           this.activePinResolver = {
             resolve: (pin: string) => {
-              clearTimeout(autoUnlockTimer);
+              if (autoUnlockTimer !== undefined) {
+                clearTimeout(autoUnlockTimer);
+              }
               this.activeCancelHandlers.delete(onCancel);
               resolve(pin);
             },
             reject: (err: Error) => {
-              clearTimeout(autoUnlockTimer);
+              if (autoUnlockTimer !== undefined) {
+                clearTimeout(autoUnlockTimer);
+              }
               this.activeCancelHandlers.delete(onCancel);
               reject(err);
             },
@@ -359,7 +402,22 @@ class MockOneKeyHardwareSDK extends EventEmitter {
             code: 'ButtonRequest_ConfirmOutput',
           },
         });
-        await awaitWithCancel(autoConfirmDelayMs);
+        if (shouldWaitForHardwareOperator()) {
+          await new Promise<void>((resolve, reject) => {
+            const onCancel = () => {
+              this.activeButtonResolver = undefined;
+              this.activeCancelHandlers.delete(onCancel);
+              reject(new Error('Action cancelled by user'));
+            };
+            this.activeCancelHandlers.add(onCancel);
+            this.activeButtonResolver = () => {
+              this.activeCancelHandlers.delete(onCancel);
+              resolve();
+            };
+          });
+        } else {
+          await awaitWithCancel(autoConfirmDelayMs);
+        }
       }
     } finally {
       this.emit(UI_EVENT, {
@@ -447,6 +505,30 @@ class MockOneKeyHardwareSDK extends EventEmitter {
 
   async checkFirmwareRelease() {
     return { success: true as const, payload: { status: 'valid' } };
+  }
+
+  async checkAllFirmwareRelease(connectId?: string) {
+    const spec = this.findDeviceSpec(connectId);
+    const upToDate = {
+      shouldUpdate: false,
+      status: 'valid' as const,
+      release: undefined,
+    };
+    return {
+      success: true as const,
+      payload: {
+        firmware: upToDate,
+        ble: upToDate,
+        bootloader: upToDate,
+        features: buildMockFeatures(spec),
+        currentVersions: {
+          firmware: spec.firmwareVersion,
+          bootloader: '2.4.0',
+          ble: spec.bleVersion,
+        },
+        targetsToUpdate: [],
+      },
+    };
   }
 
   async checkBLEFirmwareRelease() {
@@ -1295,6 +1377,11 @@ class MockOneKeyHardwareSDK extends EventEmitter {
 }
 
 let cachedMockSdkInstance: MockOneKeyHardwareSDK | undefined;
+
+export function resetMockHardwareSessionForTest() {
+  cachedMockSdkInstance = undefined;
+  forceOperatorAckForTest = false;
+}
 
 export async function createMockOneKeyHardwareSDK(): Promise<CoreApi> {
   if (!cachedMockSdkInstance) {

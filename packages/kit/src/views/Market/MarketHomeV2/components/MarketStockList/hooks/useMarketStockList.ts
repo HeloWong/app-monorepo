@@ -274,9 +274,8 @@ export function useMarketStockList({ category }: { category?: string }) {
   listStateRef.current = currentListState;
   const hasListState = currentListState.queryKey === queryKey;
   const hasCurrentData = hasListState || Boolean(currentResponse);
-  const items = hasListState
-    ? currentListState.items
-    : (currentResponse?.items ?? []);
+  const items =
+    (hasListState ? currentListState.items : currentResponse?.items) ?? [];
   const nextCursor = hasListState
     ? currentListState.nextCursor
     : currentResponse?.nextCursor;

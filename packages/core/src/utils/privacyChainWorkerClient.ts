@@ -358,6 +358,14 @@ export function createPrivacyChainRemoteProxy<TApi>(
 /** Worker-side half of the transport; protocol: `{ id, method, args }` in, `{ id, ok, result | error }` out. */
 
 /** Errors cross as plain objects: structured clone keeps only name/message/stack of an `Error`. */
+
+// Hermes has no WebAssembly.RuntimeError. `instanceof undefined` throws and
+// replaces the original worker failure with a TypeError.
+export function isWasmRuntimeError(error: unknown): boolean {
+  const RuntimeError = globalThis.WebAssembly?.RuntimeError;
+  return typeof RuntimeError === 'function' && error instanceof RuntimeError;
+}
+
 const ERROR_FIELDS = [
   'name',
   'message',
@@ -416,7 +424,7 @@ export async function runPrivacyChainWorkerOperation<T>(
   try {
     return await operation();
   } catch (error) {
-    if (current && error instanceof WebAssembly.RuntimeError) {
+    if (current && isWasmRuntimeError(error)) {
       // Latch before an internal execution queue can release its next call.
       current.trapped = true;
     }
@@ -523,7 +531,7 @@ export function servePrivacyChainWorker<TApi extends object>(options: {
           workerRestartReason: runtimeState.trapped ? 'trapped' : undefined,
         });
       } catch (e) {
-        runtimeState.trapped ||= e instanceof WebAssembly.RuntimeError;
+        runtimeState.trapped ||= isWasmRuntimeError(e);
         scope.postMessage({
           id,
           ok: false,

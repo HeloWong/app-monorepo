@@ -463,6 +463,46 @@ describe('web-embed-prebundle', () => {
     },
   );
 
+  it('reads yarn.lock records that use CRLF line endings', () => {
+    const packageRoot = path.join(temporaryDirectory, 'node_modules/helper');
+    fs.mkdirSync(packageRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(temporaryDirectory, 'input.js'),
+      "require('helper');\n",
+    );
+    fs.writeFileSync(
+      path.join(packageRoot, 'package.json'),
+      JSON.stringify({ name: 'helper', version: '3.0.0', main: 'index.js' }),
+    );
+    fs.writeFileSync(
+      path.join(packageRoot, 'index.js'),
+      'module.exports = {};\n',
+    );
+    fs.writeFileSync(
+      path.join(temporaryDirectory, 'yarn.lock'),
+      '"helper@npm:3.0.0":\r\n  version: 3.0.0\r\n  resolution: "helper@npm:3.0.0"\r\n',
+    );
+
+    const descriptor = getWebEmbedInputDescriptor({
+      inputCache: false,
+      inputPaths: ['input.js'],
+      resolveOptions: {
+        alias: {},
+        extensions: ['.js'],
+        fallback: {},
+        fullySpecified: false,
+        mainFields: ['main'],
+        symlinks: true,
+      },
+      root: fs.realpathSync(temporaryDirectory),
+      traceDependencies: true,
+    });
+
+    expect(
+      descriptor.packages.map(({ name, version }) => `${name}@${version}`),
+    ).toEqual(['helper@3.0.0']);
+  });
+
   it.each([false, true])(
     'prefers the importing package nested dependency when the root exports the same subpath: %s',
     (rootExportsSubpath) => {

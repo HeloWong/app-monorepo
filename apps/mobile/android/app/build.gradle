@@ -236,6 +236,14 @@ android {
             (System.getenv('ONEKEY_STARTUP_PROFILE')?.toLowerCase() in ['1', 'true', 'yes', 'on']).toString()
         )
         missingDimensionStrategy 'abi', 'x86', 'x86_64'
+        if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+            externalNativeBuild {
+                cmake {
+                    // AGP's default of 1024 keeps autolinked object paths above MAX_PATH.
+                    arguments "-DCMAKE_OBJECT_PATH_MAX=250"
+                }
+            }
+        }
         manifestPlaceholders = [
             JPUSH_APPKEY    : defEnvStr(appEnvConfig, 'JPUSH_KEY'),
             JPUSH_CHANNEL   : 'prod',

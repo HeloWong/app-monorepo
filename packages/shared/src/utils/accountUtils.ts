@@ -705,6 +705,14 @@ function buildAccountLocalAssetsKey({
   xpub?: string;
 }): string {
   if (!accountAddress && !xpub) {
+    // Demo hardware setup can query asset storage before a chain address
+    // exists. A stable empty key avoids a home-screen rejection loop.
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      process.env.ONEKEY_DEMO_MOCK === 'true'
+    ) {
+      return `${networkId || 'demo'}_empty_account`;
+    }
     throw new OneKeyInternalError('accountAddress or xpub is required');
   }
 

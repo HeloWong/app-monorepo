@@ -244,6 +244,12 @@ export class SimpleDbEntityLocalTokens extends SimpleDbEntityBase<ISimpleDBLocal
     hasAssets: boolean;
   }) {
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return;
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
 
@@ -420,6 +426,20 @@ export class SimpleDbEntityLocalTokens extends SimpleDbEntityBase<ISimpleDBLocal
     simpleDbLocalTokensRawData: ISimpleDBLocalTokens | null | undefined;
   }) {
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return {
+          tokenList: [],
+          smallBalanceTokenList: [],
+          riskyTokenList: [],
+          tokenListMap: {},
+          tokenListValue: '0',
+          hasCache: false,
+          currency: undefined,
+        };
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
     const perf = perfUtils.createPerf({

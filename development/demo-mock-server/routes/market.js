@@ -340,6 +340,58 @@ function handleMarketRoute({ method, pathname, query, body, fixtures }) {
     };
   }
 
+  if (method === 'GET' && pathname === '/utility/v1/stocks') {
+    const items = [
+      {
+        stockId: 'AAPL',
+        symbol: 'AAPL',
+        name: 'Apple',
+        logoUrl: 'https://uni.onekey-asset.com/static/chain/eth.png',
+        assetType: 'stock',
+        tags: ['US'],
+        price: '195.4',
+        priceChange24hPercent: '0.82',
+        marketCap: '2980000000000',
+        volume24h: '48200000000',
+        currency: 'USD',
+      },
+      {
+        stockId: 'NVDA',
+        symbol: 'NVDA',
+        name: 'NVIDIA',
+        logoUrl: 'https://uni.onekey-asset.com/static/chain/eth.png',
+        assetType: 'stock',
+        tags: ['US'],
+        price: '131.2',
+        priceChange24hPercent: '1.46',
+        marketCap: '3210000000000',
+        volume24h: '39600000000',
+        currency: 'USD',
+      },
+      {
+        stockId: 'TSLA',
+        symbol: 'TSLA',
+        name: 'Tesla',
+        logoUrl: 'https://uni.onekey-asset.com/static/chain/eth.png',
+        assetType: 'stock',
+        tags: ['US'],
+        price: '248.7',
+        priceChange24hPercent: '-0.64',
+        marketCap: '796000000000',
+        volume24h: '22100000000',
+        currency: 'USD',
+      },
+    ];
+    return {
+      status: 200,
+      body: ok({ items, nextCursor: '', total: items.length }),
+    };
+  }
+
+  if (method === 'GET' && pathname === '/utility/v1/stocks/search') {
+    return { status: 200, body: ok({ items: [], total: 0 }) };
+  }
+
   return null;
 }
 

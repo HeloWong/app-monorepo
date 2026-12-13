@@ -2394,6 +2394,11 @@ class ServicePrivacyChain extends ServiceBase {
   syncTickBusyLoggedAt = 0;
 
   async backgroundSyncTick() {
+    // Demo mode has no shielded-chain node. Scanning Zcash here throws on
+    // Hermes and keeps the home account reload from finishing.
+    if (platformEnv.isDev && process.env.ONEKEY_DEMO_MOCK === 'true') {
+      return;
+    }
     if (resetUtils.getIsResetting()) {
       return;
     }

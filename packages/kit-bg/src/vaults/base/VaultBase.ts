@@ -18,6 +18,7 @@ import type {
   ISignedTxPro,
   IUnsignedTxPro,
 } from '@onekeyhq/core/src/types';
+import { isDemoMockEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { getNetworkIdsMap } from '@onekeyhq/shared/src/config/networkIds';
 import {
   NotImplemented,
@@ -121,6 +122,7 @@ import {
 
 import { ESignedTxBroadcastStatus } from '../types';
 
+import { shouldThrowForInvalidAccountAddress } from './accountAddressGuard';
 import { VaultContext } from './VaultContext';
 import { keyringMapSupportsAccount } from './walletTypeSupport';
 
@@ -1589,8 +1591,12 @@ export abstract class VaultBase extends VaultBaseChainOnly {
     const address = addressDetail?.address || '';
 
     if (
-      (!address && !addressDetail.allowEmptyAddress) ||
-      !addressDetail.isValid
+      shouldThrowForInvalidAccountAddress({
+        address,
+        allowEmptyAddress: addressDetail.allowEmptyAddress,
+        isValid: addressDetail.isValid,
+        demoMock: isDemoMockEnabled(),
+      })
     ) {
       throw new OneKeyLocalError(
         'VaultBase.getAccount ERROR: address is invalid',

@@ -58,6 +58,7 @@ const addPath = (prev: string, path: string) => {
 };
 
 const allowListMap = new Map<string, string>();
+const reportedMissingScreens = new Set<string>();
 
 const buildAllowListMapKey = (screenNames: string[]) => screenNames.join(',');
 
@@ -109,14 +110,15 @@ export const buildAllowList = (
     let screenConfig = screens;
     const path = screenNames.reduce((prev, screenName) => {
       const screen = screenConfig[screenName];
-      if (platformEnv.isDev) {
-        if (!screen) {
-          try {
-            throw new OneKeyLocalError(`screen ${screenName} not found`);
-          } catch (error) {
-            console.error(error);
-          }
-        }
+      if (
+        platformEnv.isDev &&
+        !screen &&
+        !reportedMissingScreens.has(screenName)
+      ) {
+        // Log once. console.error feeds React Native LogBox, and LogBox
+        // setState re-runs linking, which would log the same miss forever.
+        reportedMissingScreens.add(screenName);
+        console.error(new OneKeyLocalError(`screen ${screenName} not found`));
       }
       // keep the path random if the screen is not found
       if (!screen) {
@@ -341,7 +343,11 @@ export const buildAllowList = (
     };
   }
 
-  if (platformEnv.isDev) {
+  // Native dev builds do not mount the Developer tab. Looking those screens
+  // up anyway reports them missing and opens a LogBox on every linking pass.
+  const developerScreen =
+    screens[ERootRoutes.Main]?.screens?.[ETabRoutes.Developer];
+  if (platformEnv.isDev && developerScreen) {
     Object.values(EGalleryRoutes).forEach((pageName) => {
       rules[pagePath`${ERootRoutes.Main}${ETabRoutes.Developer}${pageName}`] = {
         showUrl: true,
@@ -375,7 +381,9 @@ export const buildAllowList = (
       showUrl: true,
       showParams: true,
     };
+  }
 
+  if (platformEnv.isDev) {
     rules[
       pagePath`${ERootRoutes.Modal}${EModalRoutes.TestModal}${ETestModalPages.TestSimpleModal}`
     ] = {

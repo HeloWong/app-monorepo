@@ -135,6 +135,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     historyId: string;
   }) {
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return;
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
 
@@ -355,6 +361,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     confirmedTxs?: IAccountHistoryTx[];
   }) {
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return;
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
 
@@ -473,6 +485,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
         pendingTxsToModify,
       } = param;
       if (!accountAddress && !xpub) {
+        if (
+          process.env.NODE_ENV !== 'production' &&
+          process.env.ONEKEY_DEMO_MOCK === 'true'
+        ) {
+          return;
+        }
         throw new OneKeyInternalError('accountAddress or xpub is required');
       }
       const key = buildAccountLocalAssetsKey({
@@ -598,6 +616,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     const { networkId, accountAddress, xpub, txid, status } = params;
 
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return;
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
     const key = buildAccountLocalAssetsKey({ networkId, accountAddress, xpub });
@@ -649,6 +673,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
   ) {
     params.forEach(({ accountAddress, xpub }) => {
       if (!accountAddress && !xpub) {
+        if (
+          process.env.NODE_ENV !== 'production' &&
+          process.env.ONEKEY_DEMO_MOCK === 'true'
+        ) {
+          return;
+        }
         throw new OneKeyInternalError('accountAddress or xpub is required');
       }
     });
@@ -683,6 +713,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     const { accountAddress, xpub, networkId, tokenIdOnNetwork } = params;
 
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return [];
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
 
@@ -708,6 +744,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     const { accountAddress, xpub, networkId, tokenIdOnNetwork } = params;
 
     if (!accountAddress && !xpub) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ONEKEY_DEMO_MOCK === 'true'
+      ) {
+        return [];
+      }
       throw new OneKeyInternalError('accountAddress or xpub is required');
     }
 
@@ -735,6 +777,12 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
   ) {
     params.forEach(({ accountAddress, xpub }) => {
       if (!accountAddress && !xpub) {
+        if (
+          process.env.NODE_ENV !== 'production' &&
+          process.env.ONEKEY_DEMO_MOCK === 'true'
+        ) {
+          return;
+        }
         throw new OneKeyInternalError('accountAddress or xpub is required');
       }
     });

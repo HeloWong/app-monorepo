@@ -408,7 +408,7 @@ function readYarnLockResolutionRecords(root, snapshot) {
   const lockPath = path.join(root, 'yarn.lock');
   const contents = fs.readFileSync(lockPath, 'utf8');
   snapshot?.recordContents(lockPath, contents);
-  for (const line of contents.split('\n')) {
+  for (const line of contents.split(/\r?\n/u)) {
     if (line && !line.startsWith(' ') && line.endsWith(':')) {
       flush();
       activeKey = line.slice(0, -1);
