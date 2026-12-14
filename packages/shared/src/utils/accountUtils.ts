@@ -19,6 +19,7 @@ import {
 } from '@onekeyhq/shared/src/consts/dbConsts';
 import { OneKeyLocalError } from '@onekeyhq/shared/src/errors';
 
+import { isDemoMockEnabled } from '../config/demoMockConfig';
 import { ALL_NETWORK_ACCOUNT_MOCK_ADDRESS } from '../consts/addresses';
 import { AGGREGATE_TOKEN_MOCK_NETWORK_ID } from '../consts/networkConsts';
 import {
@@ -707,10 +708,7 @@ function buildAccountLocalAssetsKey({
   if (!accountAddress && !xpub) {
     // Demo hardware setup can query asset storage before a chain address
     // exists. A stable empty key avoids a home-screen rejection loop.
-    if (
-      process.env.NODE_ENV !== 'production' &&
-      process.env.ONEKEY_DEMO_MOCK === 'true'
-    ) {
+    if (isDemoMockEnabled()) {
       return `${networkId || 'demo'}_empty_account`;
     }
     throw new OneKeyInternalError('accountAddress or xpub is required');

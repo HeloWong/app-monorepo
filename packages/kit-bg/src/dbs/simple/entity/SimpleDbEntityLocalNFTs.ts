@@ -1,4 +1,5 @@
 import { backgroundMethod } from '@onekeyhq/shared/src/background/backgroundDecorators';
+import { isDemoMockEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { OneKeyInternalError } from '@onekeyhq/shared/src/errors';
 import accountUtils from '@onekeyhq/shared/src/utils/accountUtils';
 import type { IAccountNFT } from '@onekeyhq/shared/types/nft';
@@ -32,10 +33,7 @@ export class SimpleDbEntityLocalNFTs extends SimpleDbEntityBase<ILocalNFTs> {
     nfts: IAccountNFT[];
   }) {
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return;
       }
       throw new OneKeyInternalError('accountAddress or xpub is required');

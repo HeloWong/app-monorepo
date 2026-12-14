@@ -847,6 +847,7 @@ config.cacheVersion = [
   process.env.ONEKEY_DEMO_MOCK === 'true'
     ? `demo-mock-${process.env.ONEKEY_MOCK_SERVER_URL || 'default'}`
     : null,
+  process.env.ONEKEY_DEMO_STANDALONE === 'true' ? 'demo-standalone' : null,
   process.env.ONEKEY_MOCK_HARDWARE === 'true' ? 'mock-hw' : null,
 ]
   .filter(Boolean)

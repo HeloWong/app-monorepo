@@ -1,0 +1,14 @@
+services:
+  onekey-demo-mock:
+    build:
+      context: ../../..
+      dockerfile: development/demo-mock-server/docker/Dockerfile
+    image: onekey-demo-mock:latest
+    container_name: onekey-demo-mock
+    init: true
+    restart: unless-stopped
+    environment:
+      ONEKEY_MOCK_HOST: "0.0.0.0"
+      ONEKEY_MOCK_PORT: "18080"
+    ports:
+      - "0.0.0.0:18088:18080"

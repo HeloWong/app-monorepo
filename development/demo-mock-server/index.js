@@ -222,6 +222,7 @@ function createDemoMockServer({
         if (io) {
           io.close();
         }
+        server.closeAllConnections?.();
         server.close(() => resolve());
       }),
   };
@@ -229,6 +230,29 @@ function createDemoMockServer({
 
 if (require.main === module) {
   const instance = createDemoMockServer();
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
+    const forceExitTimer = setTimeout(() => {
+      process.exit(0);
+    }, 2000);
+    forceExitTimer.unref?.();
+    instance.stop().then(
+      () => {
+        clearTimeout(forceExitTimer);
+        process.exit(0);
+      },
+      () => {
+        process.exit(1);
+      },
+    );
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+
   instance.start().catch((err) => {
     // eslint-disable-next-line no-console
     console.error('[demo-mock] Failed to start:', err);

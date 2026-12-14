@@ -157,6 +157,57 @@ react {
 def enableProguardInReleaseBuilds = (findProperty('android.enableProguardInReleaseBuilds') ?: true).toBoolean()
 def isDetoxBuild = (findProperty('detoxBuild') ?: 'false').toBoolean()
 
+def isDemoStandaloneBuild =
+    System.getenv('ONEKEY_DEMO_STANDALONE') == 'true' &&
+    System.getenv('ONEKEY_DEMO_MOCK') == 'true'
+def demoMockServerUrl = System.getenv('ONEKEY_MOCK_SERVER_URL')?.trim()
+def demoCleartextHost = null
+def generatedDemoCleartextDir = file("${buildDir}/generated/demoMockCleartext")
+def generatedDemoCleartextManifest = file("${generatedDemoCleartextDir}/AndroidManifest.xml")
+def generatedDemoCleartextResDir = file("${generatedDemoCleartextDir}/res")
+def generatedDemoCleartextXmlFile = file("${generatedDemoCleartextResDir}/xml/demo_mock_network_security_config.xml")
+
+if (isDemoStandaloneBuild && !isDetoxBuild && demoMockServerUrl?.startsWith('http://')) {
+    def parsedDemoUri = new java.net.URI(demoMockServerUrl)
+    def host = parsedDemoUri.host?.toLowerCase()
+    def isPrivateLanHost = false
+    if (host == 'localhost' || host == '127.0.0.1') {
+        isPrivateLanHost = true
+    } else if (host != null) {
+        def parts = host.tokenize('.')
+        if (parts.size() == 4 && parts.every { it ==~ /\d{1,3}/ }) {
+            def octets = parts.collect { Integer.parseInt(it) }
+            if (octets.every { it >= 0 && it <= 255 }) {
+                isPrivateLanHost =
+                    octets[0] == 10 ||
+                    (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31) ||
+                    (octets[0] == 192 && octets[1] == 168)
+            }
+        }
+    }
+    if (!isPrivateLanHost) {
+        throw new GradleException(
+            "ONEKEY_MOCK_SERVER_URL cleartext http:// is restricted to private LAN hosts; got: ${demoMockServerUrl}"
+        )
+    }
+    demoCleartextHost = host
+    generatedDemoCleartextXmlFile.parentFile.mkdirs()
+    generatedDemoCleartextManifest.setText("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/demo_mock_network_security_config" />
+</manifest>
+""", 'UTF-8')
+    generatedDemoCleartextXmlFile.setText("""<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">${demoCleartextHost}</domain>
+    </domain-config>
+</network-security-config>
+""", 'UTF-8')
+} else {
+    delete(generatedDemoCleartextDir)
+}
+
 /**
  * give correct results when using with locales other than en-US. Note that
  * this variant is about 6MiB larger per architecture than default.
@@ -332,6 +383,10 @@ android {
             // Allow only the local Detox server in instrumented Release builds.
             release.manifest.srcFile('src/detox/AndroidManifest.xml')
             release.res.srcDir('src/detox/res')
+        } else if (demoCleartextHost != null) {
+            // Allow cleartext traffic only to the configured LAN mock server in standalone demo APKs.
+            release.manifest.srcFile(generatedDemoCleartextManifest)
+            release.res.srcDir(generatedDemoCleartextResDir)
         }
     }
 

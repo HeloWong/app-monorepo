@@ -1,6 +1,7 @@
 import { keyBy, merge, omit } from 'lodash';
 
 import { backgroundMethod } from '@onekeyhq/shared/src/background/backgroundDecorators';
+import { isDemoMockEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { OneKeyInternalError } from '@onekeyhq/shared/src/errors';
 import { buildFuse } from '@onekeyhq/shared/src/modules3rdParty/fuse';
 import accountUtils from '@onekeyhq/shared/src/utils/accountUtils';
@@ -244,10 +245,7 @@ export class SimpleDbEntityLocalTokens extends SimpleDbEntityBase<ISimpleDBLocal
     hasAssets: boolean;
   }) {
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return;
       }
       throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -426,10 +424,7 @@ export class SimpleDbEntityLocalTokens extends SimpleDbEntityBase<ISimpleDBLocal
     simpleDbLocalTokensRawData: ISimpleDBLocalTokens | null | undefined;
   }) {
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return {
           tokenList: [],
           smallBalanceTokenList: [],

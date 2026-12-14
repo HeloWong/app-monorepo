@@ -1,6 +1,7 @@
 import { assign, isEmpty, isNil, uniqBy } from 'lodash';
 
 import { backgroundMethod } from '@onekeyhq/shared/src/background/backgroundDecorators';
+import { isDemoMockEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { OneKeyInternalError } from '@onekeyhq/shared/src/errors';
 import accountUtils from '@onekeyhq/shared/src/utils/accountUtils';
 import type { IAccountHistoryTx } from '@onekeyhq/shared/types/history';
@@ -135,10 +136,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     historyId: string;
   }) {
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return;
       }
       throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -361,10 +359,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     confirmedTxs?: IAccountHistoryTx[];
   }) {
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return;
       }
       throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -485,10 +480,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
         pendingTxsToModify,
       } = param;
       if (!accountAddress && !xpub) {
-        if (
-          process.env.NODE_ENV !== 'production' &&
-          process.env.ONEKEY_DEMO_MOCK === 'true'
-        ) {
+        if (isDemoMockEnabled()) {
           return;
         }
         throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -616,10 +608,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     const { networkId, accountAddress, xpub, txid, status } = params;
 
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return;
       }
       throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -673,10 +662,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
   ) {
     params.forEach(({ accountAddress, xpub }) => {
       if (!accountAddress && !xpub) {
-        if (
-          process.env.NODE_ENV !== 'production' &&
-          process.env.ONEKEY_DEMO_MOCK === 'true'
-        ) {
+        if (isDemoMockEnabled()) {
           return;
         }
         throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -713,10 +699,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     const { accountAddress, xpub, networkId, tokenIdOnNetwork } = params;
 
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return [];
       }
       throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -744,10 +727,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
     const { accountAddress, xpub, networkId, tokenIdOnNetwork } = params;
 
     if (!accountAddress && !xpub) {
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        process.env.ONEKEY_DEMO_MOCK === 'true'
-      ) {
+      if (isDemoMockEnabled()) {
         return [];
       }
       throw new OneKeyInternalError('accountAddress or xpub is required');
@@ -777,10 +757,7 @@ export class SimpleDbEntityLocalHistory extends SimpleDbEntityBase<ILocalHistory
   ) {
     params.forEach(({ accountAddress, xpub }) => {
       if (!accountAddress && !xpub) {
-        if (
-          process.env.NODE_ENV !== 'production' &&
-          process.env.ONEKEY_DEMO_MOCK === 'true'
-        ) {
+        if (isDemoMockEnabled()) {
           return;
         }
         throw new OneKeyInternalError('accountAddress or xpub is required');

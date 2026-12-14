@@ -7,6 +7,7 @@ import {
   backgroundMethod,
   backgroundMethodForDev,
 } from '@onekeyhq/shared/src/background/backgroundDecorators';
+import { isDemoMockEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { getPresetNetworks } from '@onekeyhq/shared/src/config/presetNetworks';
 import { OneKeyLocalError } from '@onekeyhq/shared/src/errors';
 import {
@@ -2396,7 +2397,7 @@ class ServicePrivacyChain extends ServiceBase {
   async backgroundSyncTick() {
     // Demo mode has no shielded-chain node. Scanning Zcash here throws on
     // Hermes and keeps the home account reload from finishing.
-    if (platformEnv.isDev && process.env.ONEKEY_DEMO_MOCK === 'true') {
+    if (isDemoMockEnabled()) {
       return;
     }
     if (resetUtils.getIsResetting()) {

@@ -32,9 +32,44 @@ export function isMockHardwareEnabled(): boolean {
   return isDemoMockEnabled();
 }
 
+export function isPrivateLanHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:') {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return true;
+    }
+    const parts = host.split('.');
+    if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part))) {
+      return false;
+    }
+    const octets = parts.map((part) => Number(part));
+    if (octets.some((octet) => octet < 0 || octet > 255)) {
+      return false;
+    }
+    const [a, b] = octets;
+    return (
+      a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function getDemoMockServerUrl(): string {
   const raw = process.env.ONEKEY_MOCK_SERVER_URL || 'http://127.0.0.1:18080';
   return trimTrailingSlash(raw);
+}
+
+export function isAllowedDemoMockHttpEndpoint(endpoint: string): boolean {
+  if (!isDemoMockEnabled() || !isPrivateLanHttpUrl(endpoint)) {
+    return false;
+  }
+  const base = getDemoMockServerUrl();
+  return endpoint === base || endpoint.startsWith(`${base}/`);
 }
 
 export function getDemoMockWsUrl(): string {

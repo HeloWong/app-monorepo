@@ -23,6 +23,33 @@ function fail(message) {
   process.exit(1);
 }
 
+function isPrivateLanHttpUrl(raw) {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:') {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return true;
+    }
+    const parts = host.split('.');
+    if (parts.length !== 4 || !parts.every((part) => /^\d{1,3}$/.test(part))) {
+      return false;
+    }
+    const octets = parts.map((part) => Number(part));
+    if (octets.some((octet) => octet < 0 || octet > 255)) {
+      return false;
+    }
+    const [a, b] = octets;
+    return (
+      a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function resolveMockServerUrl() {
   const raw = process.env.ONEKEY_MOCK_SERVER_URL?.trim();
   if (!raw) {
@@ -31,9 +58,9 @@ function resolveMockServerUrl() {
         '  ONEKEY_MOCK_SERVER_URL=https://demo.example.com yarn app:android:demo-apk',
     );
   }
-  if (!raw.startsWith('https://')) {
+  if (!raw.startsWith('https://') && !isPrivateLanHttpUrl(raw)) {
     fail(
-      'ONEKEY_MOCK_SERVER_URL must use https:// (release Android blocks cleartext HTTP).',
+      'ONEKEY_MOCK_SERVER_URL must use https:// or a private LAN http:// address (localhost, 127.0.0.1, 10.x, 172.16-31.x, 192.168.x).',
     );
   }
   return raw.replace(/\/+$/, '');
@@ -52,6 +79,7 @@ function cleanStaleBundleOutputs() {
     path.join(ANDROID_DIR, 'app/build/generated/sourcemaps'),
     path.join(ANDROID_DIR, 'app/build/intermediates/assets'),
     path.join(ANDROID_DIR, 'app/build/intermediates/merged_assets'),
+    path.join(ANDROID_DIR, 'app/build/generated/demoMockCleartext'),
     path.join(ANDROID_DIR, 'app/src/main/assets/modules.json'),
   ];
   for (const target of pathsToRemove) {
@@ -73,6 +101,8 @@ function main() {
     ONEKEY_MOCK_HARDWARE: 'true',
     ONEKEY_DEMO_STANDALONE: 'true',
     ONEKEY_MOCK_SERVER_URL: mockServerUrl,
+    // Demo-only modules are not registered in the production OTA module-id-registry.
+    ONEKEY_MODULE_ID_REGISTRY_STRICT: 'false',
     SENTRY_DISABLE_AUTO_UPLOAD: 'true',
     ENABLE_NATIVE_BACKGROUND_THREAD: 'true',
     UNION_BUILD: 'true',

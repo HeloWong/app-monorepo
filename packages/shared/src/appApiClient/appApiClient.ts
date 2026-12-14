@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-import { isDemoMockEnabled } from '../config/demoMockConfig';
+import {
+  isAllowedDemoMockHttpEndpoint,
+  isDemoMockEnabled,
+} from '../config/demoMockConfig';
 import { OneKeyError } from '../errors';
 import platformEnv from '../platformEnv';
 import { createIpTableAdapter } from '../request/helpers/ipTableAdapter';
@@ -22,7 +25,12 @@ const getBasicClient = async (
   const isLocalDevEndpoint =
     platformEnv.isDev &&
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/.test(endpoint);
-  if (!endpoint.startsWith('https://') && !isLocalDevEndpoint) {
+  const isAllowedDemoEndpoint = isAllowedDemoMockHttpEndpoint(endpoint);
+  if (
+    !endpoint.startsWith('https://') &&
+    !isLocalDevEndpoint &&
+    !isAllowedDemoEndpoint
+  ) {
     throw new OneKeyError('Invalid endpoint, https only');
   }
 
