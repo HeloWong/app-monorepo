@@ -48,6 +48,7 @@ export const desktopApiPublicMethods: Readonly<
   ]),
   'security': Object.freeze([
     'canPromptTouchID',
+    'cancelTouchID',
     'checkBiometricAuthChanged',
     'clearHyperLiquidAgentSession',
     'getAppSessionUnlocked',

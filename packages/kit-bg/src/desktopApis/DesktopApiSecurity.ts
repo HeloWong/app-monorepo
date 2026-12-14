@@ -2,6 +2,7 @@ import { systemPreferences } from 'electron';
 import logger from 'electron-log/main';
 
 import {
+  cancelVerificationAsync,
   checkAvailabilityAsync,
   checkBiometricAuthChanged,
   requestVerificationAsync,
@@ -122,6 +123,12 @@ class DesktopApiSecurity {
       win?.setContentProtection(enabled);
     } catch (error) {
       logger.error('[SET_CONTENT_PROTECTION] Error:', error);
+    }
+  }
+
+  async cancelTouchID(): Promise<void> {
+    if (isWin) {
+      cancelVerificationAsync();
     }
   }
 

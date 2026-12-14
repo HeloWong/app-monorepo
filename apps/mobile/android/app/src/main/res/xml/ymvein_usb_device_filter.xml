@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- YMVEIN GK1211 USB Bulk Gadget: VID 0x0525 (1317), PID 0xA4A4 (42148) -->
+    <usb-device vendor-id="1317" product-id="42148" />
+</resources>

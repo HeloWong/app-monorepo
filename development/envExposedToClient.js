@@ -48,6 +48,8 @@ function buildEnvExposedToClientDangerously({ platform }) {
     'ONEKEY_DEMO_STANDALONE',
     'ONEKEY_MOCK_SERVER_URL',
     'ONEKEY_MOCK_HARDWARE',
+    'ONEKEY_YMVEIN_AUTH',
+    'ONEKEY_YMVEIN_EXPECTED_USER_ID',
   ];
   // ***        also update Inject Environment Variables at release-ios.yml, release-android      ***
 

@@ -5,6 +5,9 @@ import type {
 
 export interface IBiologyAuth {
   isSupportBiologyAuth: () => Promise<boolean>;
-  biologyAuthenticate: () => Promise<LocalAuthenticationResult>;
+  biologyAuthenticate: (
+    promptMessage?: string,
+  ) => Promise<LocalAuthenticationResult>;
   getBiologyAuthType: () => Promise<AuthenticationType[]>;
+  cancelBiologyAuthenticate?: () => Promise<void> | void;
 }

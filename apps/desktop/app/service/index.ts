@@ -4,6 +4,10 @@ import path from 'path';
 import { utilityProcess } from 'electron';
 import Logger from 'electron-log/main';
 
+import {
+  EDesktopIpcChannel,
+  type IYmveinAuthStatePayload,
+} from '@onekeyhq/shared/src/consts/desktopIpcChannels';
 import { BIOLOGY_AUTH_ABORTED_ERROR } from '@onekeyhq/shared/types/password';
 
 import {
@@ -53,6 +57,24 @@ const processConfig: Record<
 };
 
 let cacheWindowsHelloSupported: boolean | null = null;
+let cacheWindowsHelloCheckedAt = 0;
+const YMVEIN_AVAILABILITY_TRUE_CACHE_TTL_MS = 10_000;
+const YMVEIN_AVAILABILITY_FALSE_CACHE_TTL_MS = 2000;
+const isYmveinAuthMode = () => process.env.ONEKEY_YMVEIN_AUTH !== 'false';
+
+function emitYmveinAuthState(
+  ownerWindow: Electron.BrowserWindow | undefined | null,
+  payload: IYmveinAuthStatePayload,
+) {
+  if (!isYmveinAuthMode()) return;
+  try {
+    if (ownerWindow && !ownerWindow.isDestroyed()) {
+      ownerWindow.webContents.send(EDesktopIpcChannel.YMVEIN_AUTH_STATE, payload);
+    }
+  } catch {
+    // Ignore renderer send failure during window shutdown.
+  }
+}
 
 const startService = (key: EServiceName) => {
   const config = processConfig[key];
@@ -158,7 +180,18 @@ export const checkAvailabilityAsync = async () => {
   if (!checkServiceExist(EServiceName.WindowsHello)) {
     return false;
   }
-  if (cacheWindowsHelloSupported === null) {
+  if (isYmveinAuthMode() && windowsHelloVerificationPending) {
+    // Active Identify owns the exclusive WinUSB handle; never spawn a concurrent check.
+    return true;
+  }
+  const cacheTtlMs = cacheWindowsHelloSupported
+    ? YMVEIN_AVAILABILITY_TRUE_CACHE_TTL_MS
+    : YMVEIN_AVAILABILITY_FALSE_CACHE_TTL_MS;
+  const isCacheValid =
+    cacheWindowsHelloSupported !== null &&
+    (!isYmveinAuthMode() ||
+      Date.now() - cacheWindowsHelloCheckedAt < cacheTtlMs);
+  if (!isCacheValid) {
     const child = processConfig[EServiceName.WindowsHello].childProcess;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -169,6 +202,7 @@ export const checkAvailabilityAsync = async () => {
         ).then((supported) => {
           if (processConfig[EServiceName.WindowsHello].childProcess === child) {
             cacheWindowsHelloSupported = supported;
+            cacheWindowsHelloCheckedAt = Date.now();
           }
           return supported;
         }),
@@ -183,12 +217,26 @@ export const checkAvailabilityAsync = async () => {
   return cacheWindowsHelloSupported;
 };
 
+export const cancelVerificationAsync = () => {
+  if (process.platform !== 'win32') return;
+  const child = processConfig[EServiceName.WindowsHello].childProcess;
+  if (!child) return;
+  try {
+    child.postMessage({
+      type: EWindowHelloEventType.CancelVerification,
+    });
+  } catch (error) {
+    Logger.info('YMVEIN cancelVerification postMessage failed', error);
+  }
+};
+
 export const requestVerificationAsync = async (
   message: string,
 ): Promise<{ success: boolean; error?: string }> => {
   if (process.platform !== 'win32') {
     return { success: false, error: '' };
   }
+  startService(EServiceName.WindowsHello);
   const child = processConfig[EServiceName.WindowsHello].childProcess;
   const processId = child?.pid;
   if (!child || !processId) {
@@ -232,7 +280,13 @@ export const requestVerificationAsync = async (
           WINDOWS_HELLO_FOCUS_TIMEOUT_MS,
         );
         function finish(
-          result: { success: boolean; error?: string },
+          result: {
+            success: boolean;
+            error?: string;
+            userId?: string;
+            deviceId?: string;
+            score?: number;
+          },
           diagnostic?: string,
         ) {
           if (settled) return;
@@ -253,18 +307,62 @@ export const requestVerificationAsync = async (
           ) {
             Logger.info('Windows Hello verification failed', result.error);
           }
-          resolve(
-            result.success
-              ? { success: true }
-              : {
-                  success: false,
-                  error:
-                    result.error === 'user_cancel' ||
-                    result.error === BIOLOGY_AUTH_ABORTED_ERROR
-                      ? result.error
-                      : '',
-                },
-          );
+          const finalPayload = result.success
+            ? { success: true }
+            : {
+                success: false,
+                error:
+                  result.error === 'user_cancel' ||
+                  result.error === BIOLOGY_AUTH_ABORTED_ERROR
+                    ? result.error
+                    : '',
+              };
+          if (isYmveinAuthMode()) {
+            if (result.success) {
+              emitYmveinAuthState(ownerWindow, {
+                visible: true,
+                stage: 'success',
+                title: 'YMVEIN 掌静脉安全认证',
+                promptMessage: message,
+                statusMessage: '掌静脉认证通过',
+                userId: result.userId,
+                deviceId: result.deviceId,
+                score: result.score,
+              });
+              setTimeout(() => {
+                emitYmveinAuthState(ownerWindow, {
+                  visible: false,
+                  stage: 'idle',
+                });
+                resolve(finalPayload);
+              }, 850);
+              return;
+            }
+            if (result.error === 'user_cancel') {
+              emitYmveinAuthState(ownerWindow, {
+                visible: false,
+                stage: 'idle',
+              });
+              resolve(finalPayload);
+              return;
+            }
+            emitYmveinAuthState(ownerWindow, {
+              visible: true,
+              stage: 'error',
+              title: 'YMVEIN 掌静脉安全认证',
+              promptMessage: message,
+              statusMessage: result.error || diagnostic || '掌静脉识别失败',
+            });
+            setTimeout(() => {
+              emitYmveinAuthState(ownerWindow, {
+                visible: false,
+                stage: 'idle',
+              });
+              resolve(finalPayload);
+            }, 1200);
+            return;
+          }
+          resolve(finalPayload);
         }
         function abort(diagnostic: string) {
           if (settled) return;
@@ -293,12 +391,42 @@ export const requestVerificationAsync = async (
         function onMessage(event: {
           type: EWindowHelloEventType;
           requestId: string;
-          result: { success: boolean; error?: string };
+          result?: {
+            success: boolean;
+            error?: string;
+            userId?: string;
+            deviceId?: string;
+            score?: number;
+          };
+          progress?: {
+            stage: 'connecting' | 'waiting' | 'scanning';
+            message?: string;
+            reason?: string;
+            deviceId?: string;
+          };
         }) {
           if (
             dispatched &&
             event.requestId === requestId &&
-            event.type === EWindowHelloEventType.RequestVerificationAsync
+            event.type === EWindowHelloEventType.VerificationProgress &&
+            event.progress
+          ) {
+            emitYmveinAuthState(ownerWindow, {
+              visible: true,
+              stage: event.progress.stage,
+              title: 'YMVEIN 掌静脉安全认证',
+              promptMessage: message,
+              statusMessage: event.progress.message,
+              reason: event.progress.reason,
+              deviceId: event.progress.deviceId,
+            });
+            return;
+          }
+          if (
+            dispatched &&
+            event.requestId === requestId &&
+            event.type === EWindowHelloEventType.RequestVerificationAsync &&
+            event.result
           ) {
             if (Date.now() >= completionDeadline) {
               abort('Windows Hello verification timed out');
@@ -315,11 +443,13 @@ export const requestVerificationAsync = async (
           }
           try {
             if (!ownerWindow.isFocused()) return;
-            const { allowSetForegroundWindow } =
-              require('@onekeyfe/electron-windows-hello') as typeof import('@onekeyfe/electron-windows-hello');
-            if (!allowSetForegroundWindow(helloProcessId)) {
-              abort('Windows Hello foreground denied');
-              return;
+            if (!isYmveinAuthMode()) {
+              const { allowSetForegroundWindow } =
+                require('@onekeyfe/electron-windows-hello') as typeof import('@onekeyfe/electron-windows-hello');
+              if (!allowSetForegroundWindow(helloProcessId)) {
+                abort('Windows Hello foreground denied');
+                return;
+              }
             }
             dispatched = true;
             clearTimeout(focusTimer);
@@ -327,6 +457,13 @@ export const requestVerificationAsync = async (
               () => abort('Windows Hello verification timed out'),
               completionDeadline - Date.now(),
             );
+            emitYmveinAuthState(ownerWindow, {
+              visible: true,
+              stage: 'connecting',
+              title: 'YMVEIN 掌静脉安全认证',
+              promptMessage: message,
+              statusMessage: '正在连接 GK1211 掌静脉模组...',
+            });
             helloProcess.postMessage({
               type: EWindowHelloEventType.RequestVerificationAsync,
               requestId,

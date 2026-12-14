@@ -20,6 +20,17 @@ export const useBiometricAuthInfo = () => {
 
     if (platformEnv.isNative) {
       if (
+        platformEnv.isNativeAndroid &&
+        process.env.ONEKEY_YMVEIN_AUTH === 'true'
+      ) {
+        return {
+          title: intl.locale?.toLowerCase().startsWith('zh')
+            ? '掌静脉识别 (YMVEIN)'
+            : 'Palm Vein (YMVEIN)',
+          icon: 'TouchIdSolid' as IKeyOfIcons,
+        };
+      }
+      if (
         authType.includes(AuthenticationType.FACIAL_RECOGNITION) ||
         authType.includes(AuthenticationType.IRIS)
       ) {
@@ -29,6 +40,14 @@ export const useBiometricAuthInfo = () => {
         icon = 'FaceIdSolid';
       }
     } else if (platformEnv.isDesktopWin) {
+      if (process.env.ONEKEY_YMVEIN_AUTH === 'true') {
+        return {
+          title: intl.locale?.toLowerCase().startsWith('zh')
+            ? '掌静脉识别 (YMVEIN)'
+            : 'Palm Vein (YMVEIN)',
+          icon: 'TouchIdSolid' as IKeyOfIcons,
+        };
+      }
       titleId = ETranslations.global_windows_hello;
       icon = 'WindowsHelloSolid';
     } else if (platformEnv.isExtension) {

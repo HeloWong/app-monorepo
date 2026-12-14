@@ -139,6 +139,7 @@ const validChannels = new Set([
   ipcMessageKeys.APP_OPEN_SETTINGS,
   ipcMessageKeys.APP_LOCK_NOW,
   ipcMessageKeys.PRIME_STRIPE_RESOURCE_FORBIDDEN,
+  ipcMessageKeys.YMVEIN_AUTH_STATE,
   ipcMessageKeys.TOUCH_UPDATE_RES_SUCCESS,
   ipcMessageKeys.TOUCH_UPDATE_PROGRESS,
   ipcMessageKeys.CLIENT_LOG_UPLOAD_PROGRESS,

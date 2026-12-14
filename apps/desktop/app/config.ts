@@ -94,6 +94,7 @@ export const ipcMessageKeys = {
   WEBVIEW_NEW_WINDOW: EDesktopIpcChannel.WEBVIEW_NEW_WINDOW,
   PRIME_STRIPE_RESOURCE_FORBIDDEN:
     EDesktopIpcChannel.PRIME_STRIPE_RESOURCE_FORBIDDEN,
+  YMVEIN_AUTH_STATE: EDesktopIpcChannel.YMVEIN_AUTH_STATE,
 
   // notification
   NOTIFICATION_SET_BADGE_WINDOWS: 'notification/setBadge/windows',

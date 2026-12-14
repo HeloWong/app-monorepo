@@ -11,6 +11,7 @@ import { HardwareStageOverlayContainer } from './HardwareStageOverlayContainer';
 import { PrivacyChainSyncEffects } from './PrivacyChainSyncEffects';
 import { ToastLinkHandler } from './ToastLinkHandler';
 import { TradingViewNativeDebugPanelContainer } from './TradingViewNativeDebugPanelContainer';
+import { YmveinAuthOverlayContainer } from './YmveinAuthOverlayContainer';
 
 // The React hosts stay outside frozen screens. Each overlay still owns its
 // native level and presentation through the SDK.
@@ -45,6 +46,7 @@ export function FullWindowOverlayContainer() {
         <AccountSelectorMirrorInspectorContainer />
       ) : null}
       <TradingViewNativeDebugPanelContainer />
+      <YmveinAuthOverlayContainer />
       <ScreenshotBranding />
     </>
   );

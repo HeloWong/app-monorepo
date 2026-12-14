@@ -101,6 +101,13 @@ function main() {
     ONEKEY_MOCK_HARDWARE: 'true',
     ONEKEY_DEMO_STANDALONE: 'true',
     ONEKEY_MOCK_SERVER_URL: mockServerUrl,
+    ONEKEY_YMVEIN_AUTH: process.env.ONEKEY_YMVEIN_AUTH || 'true',
+    ...(process.env.ONEKEY_YMVEIN_EXPECTED_USER_ID
+      ? {
+          ONEKEY_YMVEIN_EXPECTED_USER_ID:
+            process.env.ONEKEY_YMVEIN_EXPECTED_USER_ID,
+        }
+      : {}),
     // Demo-only modules are not registered in the production OTA module-id-registry.
     ONEKEY_MODULE_ID_REGISTRY_STRICT: 'false',
     SENTRY_DISABLE_AUTO_UPLOAD: 'true',

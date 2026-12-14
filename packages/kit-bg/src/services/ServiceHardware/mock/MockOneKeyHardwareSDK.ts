@@ -21,7 +21,9 @@ import {
   secp256k1,
   uncompressPublicKey,
 } from '@onekeyhq/core/src/secret';
+import biologyAuth from '@onekeyhq/shared/src/biologyAuth';
 import { isMockHardwareEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
+import { OneKeyLocalError } from '@onekeyhq/shared/src/errors';
 import { CoreSDKLoader } from '@onekeyhq/shared/src/hardware/instance';
 import hexUtils from '@onekeyhq/shared/src/utils/hexUtils';
 import { EMessageTypesEth } from '@onekeyhq/shared/types/message';
@@ -95,7 +97,10 @@ const MOCK_DEVICES: IMockDeviceSpec[] = [
     connectId: 'mock-ble-onekey-pro-01',
     deviceId: 'MOCK_ONEKEY_PRO_0001',
     serialNo: 'OKPRO-MOCK-0001',
-    name: 'OneKey Pro (Mock)',
+    name:
+      process.env.ONEKEY_YMVEIN_AUTH === 'true'
+        ? 'YMVEIN Palm Pro (GK1211)'
+        : 'OneKey Pro (Mock)',
     deviceType: 'pro' as SearchDevice['deviceType'],
     firmwareVersion: '4.14.0',
     bleVersion: '1.10.0',
@@ -343,6 +348,35 @@ class MockOneKeyHardwareSDK extends EventEmitter {
       });
 
     try {
+      if (
+        process.env.ONEKEY_YMVEIN_AUTH === 'true' &&
+        (requireButton ||
+          (requirePin && !this.unlockedDevices.has(spec.connectId)))
+      ) {
+        const promptTitle = requireButton
+          ? 'YMVEIN 硬件冷钱包交易签名确认'
+          : 'YMVEIN 硬件冷钱包解锁';
+
+        const onCancel = () => {
+          cancelled = true;
+          void biologyAuth.cancelBiologyAuthenticate?.();
+        };
+        this.activeCancelHandlers.add(onCancel);
+        try {
+          const authRes = await biologyAuth.biologyAuthenticate(promptTitle);
+          if (cancelled || !authRes?.success) {
+            throw new OneKeyLocalError(
+              (!authRes?.success && 'error' in authRes && authRes.error) ||
+                'Action cancelled by user',
+            );
+          }
+          this.unlockedDevices.add(spec.connectId);
+          return;
+        } finally {
+          this.activeCancelHandlers.delete(onCancel);
+        }
+      }
+
       if (requirePin && !this.unlockedDevices.has(spec.connectId)) {
         this.emit(UI_EVENT, {
           type: UI_REQUEST.REQUEST_PIN,

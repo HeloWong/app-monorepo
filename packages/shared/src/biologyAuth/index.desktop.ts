@@ -24,6 +24,8 @@ const isSupportBiologyAuthFn = () =>
 
 export const isSupportBiologyAuth = memoizee(isSupportBiologyAuthFn, {
   promise: true,
+  // USB palm-vein peripherals on Windows can be hot-plugged at runtime.
+  maxAge: platformEnv.isDesktopWin ? 1500 : undefined,
 });
 
 const getBiologyAuthTypeFn: () => Promise<AuthenticationType[]> = () =>
@@ -33,25 +35,26 @@ export const getBiologyAuthType = memoizee(getBiologyAuthTypeFn, {
   promise: true,
 });
 
-export const biologyAuthenticate: () => Promise<LocalAuthenticationResult> =
-  async () => {
-    const supported = await isSupportBiologyAuth();
-    if (!supported) {
-      return {
-        success: false,
-        error:
-          'biologyAuthenticate no supported' as unknown as LocalAuthenticationError,
-      } as LocalAuthenticationResult;
-    }
+export const biologyAuthenticate: (
+  promptMessage?: string,
+) => Promise<LocalAuthenticationResult> = async (promptMessage?: string) => {
+  const supported = await isSupportBiologyAuth();
+  if (!supported) {
+    return {
+      success: false,
+      error:
+        'biologyAuthenticate no supported' as unknown as LocalAuthenticationError,
+    } as LocalAuthenticationResult;
+  }
 
-    try {
-      // The prompt text for Electron's touch id uses the system default language,
-      //  so it needs the corresponding text in the system default language.
-      const locale = getDefaultLocale();
-      const messages = await getLocaleMessages(locale);
-      const result = await globalThis?.desktopApiProxy?.security?.promptTouchID(
-        messages[ETranslations.global_unlock],
-      );
+  try {
+    // The prompt text for Electron's touch id uses the system default language,
+    //  so it needs the corresponding text in the system default language.
+    const locale = getDefaultLocale();
+    const messages = await getLocaleMessages(locale);
+    const result = await globalThis?.desktopApiProxy?.security?.promptTouchID(
+      promptMessage || messages[ETranslations.global_unlock],
+    );
       if (result.success) {
         return {
           success: true,
@@ -93,9 +96,18 @@ export const biologyAuthenticate: () => Promise<LocalAuthenticationResult> =
     }
   };
 
+export const cancelBiologyAuthenticate = async () => {
+  await (
+    globalThis?.desktopApiProxy?.security as
+      | { cancelTouchID?: () => Promise<void> }
+      | undefined
+  )?.cancelTouchID?.();
+};
+
 const biologyAuth: IBiologyAuth = {
   isSupportBiologyAuth,
   biologyAuthenticate,
   getBiologyAuthType,
+  cancelBiologyAuthenticate,
 };
 export default biologyAuth;
