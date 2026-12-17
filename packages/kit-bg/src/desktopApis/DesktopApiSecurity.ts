@@ -5,8 +5,10 @@ import {
   cancelVerificationAsync,
   checkAvailabilityAsync,
   checkBiometricAuthChanged,
+  getYmveinDeviceInfoAsync,
   requestVerificationAsync,
 } from '@onekeyhq/desktop/app/service';
+import type { IYmveinDeviceInfo } from '@onekeyhq/shared/src/biologyAuth/types';
 import { OneKeyLocalError } from '@onekeyhq/shared/src/errors';
 
 import type { IDesktopApi } from './instance/IDesktopApi';
@@ -129,6 +131,21 @@ class DesktopApiSecurity {
   async cancelTouchID(): Promise<void> {
     if (isWin) {
       cancelVerificationAsync();
+    }
+  }
+
+  async getYmveinDeviceInfo(): Promise<IYmveinDeviceInfo> {
+    if (!isWin) {
+      return { available: false, error: 'not_supported' };
+    }
+    try {
+      return await getYmveinDeviceInfoAsync();
+    } catch (error) {
+      logger.info('[YMVEIN_DEVICE_INFO] error', error);
+      return {
+        available: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
     }
   }
 

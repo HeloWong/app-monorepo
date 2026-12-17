@@ -32,6 +32,15 @@ export function isMockHardwareEnabled(): boolean {
   return isDemoMockEnabled();
 }
 
+export const YMVEIN_PALM_PRO_DISPLAY_NAME = 'YMVEIN Palm Pro';
+export const YMVEIN_PALM_PRO_MODEL = 'GK1211';
+
+// DEMO_ONLY: the mock OneKey Pro is presented as the YMVEIN palm-vein
+// accessory whenever the mock hardware and the palm-vein auth are both on.
+export function isYmveinPalmDemoEnabled(): boolean {
+  return isMockHardwareEnabled() && process.env.ONEKEY_YMVEIN_AUTH === 'true';
+}
+
 export function isPrivateLanHttpUrl(url: string): boolean {
   try {
     const parsed = new URL(url);

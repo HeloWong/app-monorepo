@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+import { EDeviceType } from '@onekeyfe/hd-shared';
 import { useFocusEffect } from '@react-navigation/core';
 
 import { YStack } from '@onekeyhq/components';
@@ -15,6 +16,7 @@ import {
 import { useFirmwareUpdateActions } from '@onekeyhq/kit/src/views/FirmwareUpdate/hooks/useFirmwareUpdateActions';
 import { PrimeGiftOffer } from '@onekeyhq/kit/src/views/Prime/components/PrimeGiftOffer';
 import { useDevSettingsPersistAtom } from '@onekeyhq/kit-bg/src/states/jotai/atoms/devSettings';
+import { isYmveinPalmDemoEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import {
   EAppEventBusNames,
   appEventBus,
@@ -50,6 +52,7 @@ import DeviceSectionQrInfo from './DeviceSectionQrInfo';
 import DeviceSectionSecurity from './DeviceSectionSecurity';
 import DeviceSectionSupport from './DeviceSectionSupport';
 import DeviceSectionTrezorDebug from './DeviceSectionTrezorDebug';
+import DeviceSectionYmvein from './DeviceSectionYmvein';
 import {
   buildDeviceDetailsVisibility,
   shouldShowDeviceInteractiveSections,
@@ -98,6 +101,11 @@ function DeviceDetailsModalV2Cmp({
     hasLoadedDevice,
   });
   const showSettingsSections = showDeviceSettings && showInteractiveSections;
+  // DEMO_ONLY: the mock Pro stands in for the YMVEIN palm-vein accessory.
+  const isYmveinPalmDevice =
+    !isQrWallet &&
+    device?.deviceType === EDeviceType.Pro &&
+    isYmveinPalmDemoEnabled();
 
   // A refresh that settles without a device falls through to the degraded
   // header rather than waiting on a placeholder that would never leave.
@@ -248,6 +256,7 @@ function DeviceDetailsModalV2Cmp({
       )}
       {sectionsRevealed ? (
         <>
+          {isYmveinPalmDevice ? <DeviceSectionYmvein /> : null}
           {isQrWallet ? <DeviceSectionQrInfo /> : null}
           {showDeviceSupport ? (
             <DeviceSectionSupport

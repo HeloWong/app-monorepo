@@ -1,16 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { NativeEventEmitter, NativeModules } from 'react-native';
 
 import {
-  Button,
+  EVideoResizeMode,
   Icon,
+  IconButton,
+  Image,
   SizableText,
   Spinner,
   Stack,
+  Video,
   XStack,
   YStack,
+  useMedia,
 } from '@onekeyhq/components';
+import type { IVideoProgressData } from '@onekeyhq/components';
 import {
   EDesktopIpcChannel,
   type IYmveinAuthStage,
@@ -18,12 +23,34 @@ import {
 } from '@onekeyhq/shared/src/consts/desktopIpcChannels';
 import platformEnv from '@onekeyhq/shared/src/platformEnv';
 
+import {
+  YMVEIN_PALM_GUIDE_VIDEO,
+  YMVEIN_PALM_STILL_IMAGE,
+} from '../../../components/YmveinPalm/types';
+
 const INITIAL_STATE: IYmveinAuthStatePayload = {
   visible: false,
   stage: 'idle',
 };
 
 const ANDROID_YMVEIN_EVENT = 'OneKeyYmveinAuthState';
+
+// The V8 guide video is a light studio scene; keep its stage light in both
+// themes so the clip never shows a seam.
+const GUIDE_STAGE_BG = '#eff1f5';
+
+// Copy switches on the V8 storyboard timestamps (seconds).
+const GUIDE_SEGMENTS = [
+  '请张开手掌，掌心朝下对准光环',
+  '缓慢下移并悬停，无需接触设备',
+  '保持掌心朝下，缓慢抬起手掌',
+] as const;
+
+function getGuideSegment(t: number): 0 | 1 | 2 {
+  if (t < 4.95 || t >= 10.58) return 0;
+  if (t < 8.16) return 1;
+  return 2;
+}
 
 type IAndroidYmveinNativeModule = {
   cancelIdentify?: () => void;
@@ -38,80 +65,95 @@ type IDesktopEventApi = {
   ) => (() => void) | undefined;
 };
 
-function getStepIndex(stage: IYmveinAuthStage): number {
-  switch (stage) {
+function isActiveStage(stage: IYmveinAuthStage) {
+  return stage === 'connecting' || stage === 'waiting' || stage === 'scanning';
+}
+
+function getTitle(stage: IYmveinAuthStage) {
+  if (stage === 'success') return '验证成功';
+  if (stage === 'error') return '未能完成验证';
+  return '掌静脉验证';
+}
+
+function getStatusText(
+  state: IYmveinAuthStatePayload,
+  cancelling: boolean,
+): string {
+  if (cancelling) return '正在取消识别并释放设备…';
+  switch (state.stage) {
     case 'connecting':
-      return 0;
+      return '正在连接掌静脉配件…';
     case 'waiting':
+      return state.statusMessage || '等待感应';
     case 'scanning':
-      return 1;
+      return state.statusMessage || '正在识别掌静脉…';
     case 'success':
-      return 2;
+      return '身份已确认，正在返回原操作';
+    case 'error':
+      return state.statusMessage || '请检查配件连接，调整手掌后重试';
     default:
-      return 1;
+      return state.statusMessage || '';
   }
 }
 
-function getStageTheme(stage: IYmveinAuthStage) {
+function StatusIndicator({ stage }: { stage: IYmveinAuthStage }) {
   if (stage === 'success') {
-    return {
-      badgeBg: '$bgSuccessSubtle' as const,
-      dotBg: '$iconSuccess' as const,
-      borderColor: '$borderSuccessSubtle' as const,
-      statusTextColor: '$textSuccess' as const,
-      subtitle: '身份核验已完成，正在继续执行安全操作',
-    };
+    return <Icon name="CheckRadioSolid" size="$4" color="$iconSuccess" />;
   }
   if (stage === 'error') {
-    return {
-      badgeBg: '$bgCriticalSubtle' as const,
-      dotBg: '$iconCritical' as const,
-      borderColor: '$borderCriticalSubtle' as const,
-      statusTextColor: '$textCritical' as const,
-      subtitle: '掌静脉核验未通过，请重试',
-    };
+    return <Icon name="ErrorSolid" size="$4" color="$iconCritical" />;
   }
-  const isActiveScan = stage === 'waiting' || stage === 'scanning';
-  return {
-    badgeBg: '$bgSubtle' as const,
-    dotBg: '$iconActive' as const,
-    borderColor: isActiveScan
-      ? ('$borderActive' as const)
-      : ('$borderSubtle' as const),
-    statusTextColor: '$text' as const,
-    subtitle: '请将已录入的手掌自然悬停于模组上方 15–25 cm',
-  };
+  return <Spinner size="small" color="$iconSuccess" />;
 }
 
-function renderStageIcon(stage: IYmveinAuthStage) {
-  if (stage === 'connecting') {
-    return <Spinner size="large" />;
-  }
-  if (stage === 'success') {
-    return (
-      <Icon name="ShieldCheckDoneSolid" size="$10" color="$iconSuccess" />
-    );
-  }
-  if (stage === 'error') {
-    return <Icon name="XCircleSolid" size="$10" color="$iconCritical" />;
-  }
-  return <Icon name="TouchIdSolid" size="$10" color="$iconActive" />;
-}
-
-function getStepColors(done: boolean, active: boolean) {
-  if (done) {
-    return { bg: '$iconSuccess' as const, text: '$textSuccess' as const };
-  }
-  if (active) {
-    return { bg: '$iconActive' as const, text: '$text' as const };
-  }
-  return { bg: '$bgStrong' as const, text: '$textSubdued' as const };
+function ResultVisual({
+  stage,
+}: {
+  stage: Extract<IYmveinAuthStage, 'success' | 'error'>;
+}) {
+  const isSuccess = stage === 'success';
+  return (
+    <Stack flex={1} alignItems="center" justifyContent="center">
+      <Stack w="62%" h="78%">
+        <Image
+          source={YMVEIN_PALM_STILL_IMAGE}
+          width="100%"
+          height="100%"
+          resizeMode="contain"
+        />
+        <Stack
+          position="absolute"
+          right="12%"
+          bottom="14%"
+          w={40}
+          h={40}
+          borderRadius="$full"
+          borderWidth={3}
+          borderColor="#ffffff"
+          bg={isSuccess ? '#168348' : '#b44232'}
+          alignItems="center"
+          justifyContent="center"
+        >
+          <Icon
+            name={isSuccess ? 'CheckLargeOutline' : 'CrossedLargeOutline'}
+            size="$5"
+            color="$iconInverse"
+          />
+        </Stack>
+      </Stack>
+    </Stack>
+  );
 }
 
 export function YmveinAuthOverlayContainer() {
   const [authState, setAuthState] =
     useState<IYmveinAuthStatePayload>(INITIAL_STATE);
   const [cancelling, setCancelling] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [guideSegment, setGuideSegment] = useState<0 | 1 | 2>(0);
+  const [paused, setPaused] = useState(false);
+  const { gtMd } = useMedia();
+  const wasActiveRef = useRef(false);
 
   const isSupportedPlatform =
     platformEnv.isDesktopWin || platformEnv.isNativeAndroid;
@@ -122,9 +164,13 @@ export function YmveinAuthOverlayContainer() {
     }
 
     const handlePayload = (payload: IYmveinAuthStatePayload) => {
-      setAuthState(payload || INITIAL_STATE);
-      if (!payload?.visible || payload.stage === 'idle') {
+      const next = payload || INITIAL_STATE;
+      setAuthState(next);
+      if (!next.visible || next.stage === 'idle') {
         setCancelling(false);
+      }
+      if (next.visible && isActiveStage(next.stage)) {
+        setDismissed(false);
       }
     };
 
@@ -167,6 +213,17 @@ export function YmveinAuthOverlayContainer() {
     }
   }, [isSupportedPlatform]);
 
+  const active = authState.visible && isActiveStage(authState.stage);
+
+  // A fresh verification restarts the guide from its first shot.
+  useEffect(() => {
+    if (active && !wasActiveRef.current) {
+      setGuideSegment(0);
+      setPaused(false);
+    }
+    wasActiveRef.current = active;
+  }, [active]);
+
   const handleCancel = useCallback(() => {
     if (cancelling) return;
     setCancelling(true);
@@ -184,6 +241,22 @@ export function YmveinAuthOverlayContainer() {
     }
   }, [cancelling]);
 
+  const handleClose = useCallback(() => {
+    if (active) {
+      handleCancel();
+    } else {
+      setDismissed(true);
+    }
+  }, [active, handleCancel]);
+
+  const handleProgress = useCallback((data: IVideoProgressData) => {
+    // React bails out when the segment is unchanged, so per-frame progress
+    // events do not re-render the overlay.
+    setGuideSegment(getGuideSegment(data.currentTime));
+  }, []);
+
+  const togglePaused = useCallback(() => setPaused((v) => !v), []);
+
   useEffect(() => {
     if (
       !platformEnv.isDesktopWin ||
@@ -193,31 +266,42 @@ export function YmveinAuthOverlayContainer() {
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.key === 'Escape' &&
-        (authState.stage === 'connecting' ||
-          authState.stage === 'waiting' ||
-          authState.stage === 'scanning')
-      ) {
-        handleCancel();
+      if (e.key === 'Escape') {
+        handleClose();
       }
     };
     globalThis.addEventListener('keydown', onKeyDown);
     return () => globalThis.removeEventListener('keydown', onKeyDown);
-  }, [authState.stage, authState.visible, handleCancel]);
+  }, [authState.visible, handleClose]);
 
-  if (!isSupportedPlatform || !authState.visible) {
+  if (!isSupportedPlatform || !authState.visible || dismissed) {
     return null;
   }
 
-  const isSuccess = authState.stage === 'success';
-  const isError = authState.stage === 'error';
-  const currentStep = getStepIndex(authState.stage);
-  const theme = getStageTheme(authState.stage);
-
+  const { stage } = authState;
+  const isSuccess = stage === 'success';
+  const isError = stage === 'error';
   const scorePercent =
     typeof authState.score === 'number' && authState.score > 0
       ? `${(authState.score * 100).toFixed(1)}%`
+      : null;
+
+  let instruction: string = GUIDE_SEGMENTS[guideSegment];
+  if (stage === 'connecting') {
+    instruction = '请确认 YMVEIN Palm Pro 已通过 USB 连接';
+  } else if (isSuccess) {
+    instruction = authState.userId
+      ? `已匹配用户 ${authState.userId}${
+          scorePercent ? ` · 匹配度 ${scorePercent}` : ''
+        }`
+      : '掌静脉验证已通过';
+  } else if (isError) {
+    instruction = '掌静脉核验未通过，请重新尝试';
+  }
+
+  const purpose =
+    authState.promptMessage || authState.title
+      ? `正在验证：${authState.promptMessage || authState.title || ''}`
       : null;
 
   return (
@@ -229,9 +313,9 @@ export function YmveinAuthOverlayContainer() {
       bottom={0}
       zIndex={99_999}
       alignItems="center"
-      justifyContent="center"
+      justifyContent={gtMd ? 'center' : 'flex-end'}
       bg="$bgBackdrop"
-      px="$5"
+      px={gtMd ? '$5' : 0}
       style={
         platformEnv.isDesktopWin
           ? ({
@@ -241,118 +325,133 @@ export function YmveinAuthOverlayContainer() {
       }
     >
       <YStack
-        w={384}
+        testID="ymvein-auth-overlay"
+        w={gtMd ? 412 : '100%'}
         maxWidth="100%"
         bg="$bgApp"
-        borderRadius="$5"
-        borderWidth={1}
-        borderColor="$borderSubtle"
-        p="$6"
-        space="$5"
-        alignItems="center"
+        borderTopLeftRadius={28}
+        borderTopRightRadius={28}
+        borderBottomLeftRadius={gtMd ? 28 : 0}
+        borderBottomRightRadius={gtMd ? 28 : 0}
+        overflow="hidden"
         elevation={12}
+        pb={gtMd ? '$7' : '$10'}
       >
         <XStack
-          bg="$bgSubtle"
-          px="$3"
-          py="$1.5"
-          borderRadius="$full"
+          h={64}
+          pl={22}
+          pr="$3"
           alignItems="center"
-          space="$2"
+          justifyContent="space-between"
         >
-          <Stack w={8} h={8} borderRadius="$full" bg={theme.dotBg} />
-          <SizableText size="$bodySmMedium" color="$textSubdued">
-            {authState.deviceId
-              ? `YMVEIN · ${authState.deviceId}`
-              : 'YMVEIN · GK1211 掌静脉模组'}
-          </SizableText>
+          <XStack alignItems="center" gap="$2">
+            <Icon name="OnekeyBrand" size="$8" />
+            <SizableText size="$headingLg" color="$text">
+              OneKey
+            </SizableText>
+          </XStack>
+          <IconButton
+            variant="tertiary"
+            icon="CrossedLargeOutline"
+            disabled={cancelling}
+            onPress={handleClose}
+            title={active ? '取消验证' : '关闭'}
+          />
         </XStack>
 
         <Stack
-          w={88}
-          h={88}
-          borderRadius="$full"
-          bg={theme.badgeBg}
-          borderWidth={2}
-          borderColor={theme.borderColor}
-          alignItems="center"
-          justifyContent="center"
+          mx="$4"
+          borderRadius={18}
+          overflow="hidden"
+          bg={GUIDE_STAGE_BG}
+          aspectRatio={5 / 4}
         >
-          {renderStageIcon(authState.stage)}
-        </Stack>
-
-        <YStack alignItems="center" space="$1.5" w="100%">
-          <SizableText size="$headingLg" color="$text" textAlign="center">
-            {authState.promptMessage || authState.title || 'YMVEIN 掌静脉认证'}
-          </SizableText>
-          <SizableText size="$bodyMd" color="$textSubdued" textAlign="center">
-            {theme.subtitle}
-          </SizableText>
-        </YStack>
-
-        <YStack
-          w="100%"
-          bg={theme.badgeBg}
-          borderRadius="$3"
-          px="$4"
-          py="$3"
-          alignItems="center"
-          space="$1"
-        >
-          <SizableText
-            size="$bodyMdMedium"
-            color={theme.statusTextColor}
-            textAlign="center"
-          >
-            {cancelling
-              ? '正在取消识别并释放设备...'
-              : authState.statusMessage || '等待掌静脉识别...'}
-          </SizableText>
-          {isSuccess && authState.userId ? (
-            <SizableText size="$bodySm" color="$textSuccess" textAlign="center">
-              {`已匹配用户：${authState.userId}${scorePercent ? ` · 匹配度 ${scorePercent}` : ''}`}
-            </SizableText>
-          ) : null}
-        </YStack>
-
-        <XStack w="100%" justifyContent="space-between" px="$2">
-          {['连接设备', '掌静脉识别', '授权通过'].map((label, idx) => {
-            const done = isSuccess ? true : idx < currentStep;
-            const active = !isSuccess && !isError && idx === currentStep;
-            const stepColors = getStepColors(done, active);
-            return (
-              <XStack key={label} alignItems="center" space="$1.5">
+          {isSuccess || isError ? (
+            <ResultVisual stage={isSuccess ? 'success' : 'error'} />
+          ) : (
+            <>
+              <Video
+                source={YMVEIN_PALM_GUIDE_VIDEO}
+                muted
+                repeat
+                autoPlay
+                paused={paused}
+                controls={false}
+                playInBackground={false}
+                resizeMode={EVideoResizeMode.COVER}
+                w="100%"
+                h="100%"
+                onProgress={handleProgress}
+              />
+              <Stack position="absolute" right={4} bottom={4}>
+                <IconButton
+                  variant="tertiary"
+                  bg="rgba(255,255,255,0.88)"
+                  icon={paused ? 'PlaySolid' : 'PauseSolid'}
+                  iconProps={{ color: '#585e67' }}
+                  onPress={togglePaused}
+                  title={paused ? '播放演示' : '暂停演示'}
+                />
+              </Stack>
+              <XStack
+                position="absolute"
+                left={12}
+                top={12}
+                px="$2.5"
+                py="$1"
+                borderRadius="$full"
+                bg="rgba(255,255,255,0.82)"
+                alignItems="center"
+                gap="$1.5"
+              >
                 <Stack
-                  w={18}
-                  h={18}
+                  w={6}
+                  h={6}
                   borderRadius="$full"
-                  bg={stepColors.bg}
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <SizableText size="$bodySmMedium" color="$textInverse">
-                    {done ? '✓' : String(idx + 1)}
-                  </SizableText>
-                </Stack>
-                <SizableText size="$bodySm" color={stepColors.text}>
-                  {label}
+                  bg={stage === 'connecting' ? '#d29b1d' : '#20993b'}
+                />
+                <SizableText size="$bodySmMedium" color="#3c4148">
+                  {authState.deviceId
+                    ? `YMVEIN · ${authState.deviceId}`
+                    : 'YMVEIN Palm Pro · GK1211'}
                 </SizableText>
               </XStack>
-            );
-          })}
-        </XStack>
+            </>
+          )}
+        </Stack>
 
-        {!isSuccess && !isError ? (
-          <Button
-            w="100%"
-            size="large"
-            variant="secondary"
-            disabled={cancelling}
-            onPress={handleCancel}
+        <YStack alignItems="center" px="$5" pt="$5.5">
+          <SizableText size="$heading2xl" color="$text" textAlign="center">
+            {getTitle(stage)}
+          </SizableText>
+          {purpose ? (
+            <SizableText
+              mt="$1"
+              size="$bodySmMedium"
+              color="$textSubdued"
+              textAlign="center"
+            >
+              {purpose}
+            </SizableText>
+          ) : null}
+          <SizableText
+            mt="$2"
+            size="$bodyLg"
+            color={isSuccess ? '$textSuccess' : '$textSubdued'}
+            textAlign="center"
           >
-            {cancelling ? '正在取消...' : '取消验证'}
-          </Button>
-        ) : null}
+            {instruction}
+          </SizableText>
+          <XStack mt="$5" alignItems="center" justifyContent="center" gap="$2">
+            <StatusIndicator stage={stage} />
+            <SizableText
+              size="$bodyMd"
+              color={isError ? '$textCritical' : '$textSubdued'}
+            >
+              {getStatusText(authState, cancelling)}
+            </SizableText>
+          </XStack>
+        </YStack>
       </YStack>
     </Stack>
   );

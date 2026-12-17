@@ -18,7 +18,9 @@ import {
 } from '@onekeyhq/components/src/content/HardwareDevice';
 import type { IHardwareDeviceType } from '@onekeyhq/components/src/content/HardwareDevice';
 import { WalletAvatar } from '@onekeyhq/kit/src/components/WalletAvatar';
+import { YMVEIN_PALM_STILL_IMAGE } from '@onekeyhq/kit/src/components/YmveinPalm/types';
 import type { IDBWallet } from '@onekeyhq/kit-bg/src/dbs/local/types';
+import { isYmveinPalmDemoEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import platformEnv from '@onekeyhq/shared/src/platformEnv';
 import { HwWalletAvatarImages } from '@onekeyhq/shared/src/utils/avatarUtils';
 import type { IHardwareDeviceColor } from '@onekeyhq/shared/src/utils/hardwareDeviceColors';
@@ -125,6 +127,25 @@ function DeviceArtView({
   }, [opacity, reducedMotion, visible]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const wallpaperScreen = getWallpaperScreen(deviceType, color);
+
+  if (deviceType === 'pro' && isYmveinPalmDemoEnabled()) {
+    // DEMO_ONLY: the mock Pro is the YMVEIN palm-vein accessory (square art).
+    return (
+      <Stack
+        w={height}
+        h={height}
+        flexShrink={0}
+        pointerEvents="none"
+        aria-hidden
+      >
+        <Image
+          source={YMVEIN_PALM_STILL_IMAGE}
+          style={FILL}
+          resizeMode="contain"
+        />
+      </Stack>
+    );
+  }
 
   if (!aspect || wallet?.avatarInfo?.img === WHITE_PRO_AVATAR) {
     return <WalletAvatar size={height} wallet={wallet} status="default" />;

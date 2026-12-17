@@ -242,6 +242,30 @@ buildDesktopMain({
         ? 'true'
         : 'false',
     ),
+    ...(process.env.ONEKEY_DEMO_STANDALONE === 'true'
+      ? {
+          'process.env.ONEKEY_DEMO_STANDALONE': JSON.stringify('true'),
+          'process.env.ONEKEY_DEMO_MOCK': JSON.stringify(
+            process.env.ONEKEY_DEMO_MOCK || 'true',
+          ),
+          'process.env.ONEKEY_MOCK_HARDWARE': JSON.stringify(
+            process.env.ONEKEY_MOCK_HARDWARE || 'true',
+          ),
+          'process.env.ONEKEY_MOCK_SERVER_URL': JSON.stringify(
+            process.env.ONEKEY_MOCK_SERVER_URL || 'http://192.168.1.188:18088',
+          ),
+          'process.env.ONEKEY_YMVEIN_AUTH': JSON.stringify(
+            process.env.ONEKEY_YMVEIN_AUTH || 'true',
+          ),
+          ...(process.env.ONEKEY_YMVEIN_EXPECTED_USER_ID
+            ? {
+                'process.env.ONEKEY_YMVEIN_EXPECTED_USER_ID': JSON.stringify(
+                  process.env.ONEKEY_YMVEIN_EXPECTED_USER_ID,
+                ),
+              }
+            : {}),
+        }
+      : {}),
   },
 })
   .then((result) => {

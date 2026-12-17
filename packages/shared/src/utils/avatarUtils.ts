@@ -1,6 +1,7 @@
 import { EDeviceType } from '@onekeyfe/hd-shared';
 
 import { EHardwareVendor } from '../../types/device';
+import { isYmveinPalmDemoEnabled } from '../config/demoMockConfig';
 
 import {
   getNeoDeviceColor,
@@ -67,12 +68,15 @@ type IProColor = 'Black' | 'White';
 type IPro2Color = IPro2DeviceColor;
 type INeoColor = INeoDeviceColor;
 
+export const YMVEIN_PALM_PRO_AVATAR = 'ymveinPalmPro';
+
 export const HwWalletAvatarImages: Record<
   | IDeviceType
   | `${EDeviceType.Classic1s | EDeviceType.ClassicPure}Transparent`
   | `${EDeviceType.Pro}${IProColor}`
   | `${EDeviceType.Pro2}${IPro2Color}`
-  | `${typeof NEO_DEVICE_TYPE}${INeoColor}`,
+  | `${typeof NEO_DEVICE_TYPE}${INeoColor}`
+  | typeof YMVEIN_PALM_PRO_AVATAR,
   ImageSourcePropType
 > = {
   [EDeviceType.Unknown]: { uri: undefined },
@@ -99,7 +103,28 @@ export const HwWalletAvatarImages: Record<
   [`${NEO_DEVICE_TYPE}White`]: require('../assets/wallet/avatar/NeoWhite.png'),
   [`${NEO_DEVICE_TYPE}Green`]: require('../assets/wallet/avatar/NeoGreen.png'),
   [`${NEO_DEVICE_TYPE}Pink`]: require('../assets/wallet/avatar/NeoPink.png'),
+  // DEMO_ONLY: YMVEIN palm-vein accessory shown in place of the mock Pro.
+  [YMVEIN_PALM_PRO_AVATAR]: require('../assets/wallet/avatar/YmveinPalmPro.png'),
 };
+
+const PRO_AVATAR_KEYS = new Set<string>([
+  EDeviceType.Pro,
+  `${EDeviceType.Pro}Black`,
+  `${EDeviceType.Pro}White`,
+]);
+
+/**
+ * DEMO_ONLY: wallets created against the mock OneKey Pro store a Pro avatar
+ * key; in the YMVEIN palm-vein demo they wear the accessory artwork instead.
+ */
+export function resolveDemoWalletAvatarKey<T extends string>(
+  key: T,
+): T | typeof YMVEIN_PALM_PRO_AVATAR {
+  if (PRO_AVATAR_KEYS.has(key) && isYmveinPalmDemoEnabled()) {
+    return YMVEIN_PALM_PRO_AVATAR;
+  }
+  return key;
+}
 
 export const OthersWalletAvatarImages = {
   othersExternal: require('../assets/wallet/avatar/others-external.png'),
@@ -167,6 +192,9 @@ export function getDeviceAvatarImage(
     return `${deviceType}Transparent`;
   }
   if (deviceType === EDeviceType.Pro) {
+    if (isYmveinPalmDemoEnabled()) {
+      return YMVEIN_PALM_PRO_AVATAR;
+    }
     if (serialNo && serialNo?.startsWith('PR') && serialNo?.endsWith('B')) {
       return `${EDeviceType.Pro}White`;
     }

@@ -8,7 +8,10 @@ import { presetNetworksMap } from '@onekeyhq/shared/src/config/presetNetworks';
 import { EOAuthSocialLoginProvider } from '@onekeyhq/shared/src/consts/authConsts';
 import accountUtils from '@onekeyhq/shared/src/utils/accountUtils';
 import type { IAllWalletAvatarImageNames } from '@onekeyhq/shared/src/utils/avatarUtils';
-import { AllWalletAvatarImages } from '@onekeyhq/shared/src/utils/avatarUtils';
+import {
+  AllWalletAvatarImages,
+  resolveDemoWalletAvatarKey,
+} from '@onekeyhq/shared/src/utils/avatarUtils';
 
 import { NetworkAvatar } from '../NetworkAvatar';
 
@@ -35,10 +38,11 @@ export function WalletAvatarBase({
   img,
   wallet,
 }: IWalletAvatarBaseProps) {
-  const theImg = img || wallet?.avatarInfo?.img;
-  if (!theImg) {
+  const rawImg = img || wallet?.avatarInfo?.img;
+  if (!rawImg) {
     return null;
   }
+  const theImg = resolveDemoWalletAvatarKey(rawImg);
   const isHidden = accountUtils.isHwHiddenWallet({
     wallet,
   });

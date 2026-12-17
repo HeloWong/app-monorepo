@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OneKey 掌静脉配件 · 交互原型</title>
+    <style>
+      :root {
+        --text: #202020;
+        --muted: #777;
+        --border: #e8e8e8;
+        --bg: #f7f7f7;
+        --green: #108303;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eaecea;
+        color: var(--text);
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #8acb8a;
+        outline-offset: 2px;
+      }
+      .bar {
+        height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        background: #202620;
+        color: #fff;
+      }
+      .bar strong {
+        font-size: 14px;
+      }
+      .switch {
+        display: flex;
+        background: #3d443d;
+        border-radius: 9px;
+        padding: 3px;
+      }
+      .switch button {
+        border: 0;
+        background: transparent;
+        color: #c1c9c1;
+        padding: 5px 15px;
+        border-radius: 7px;
+      }
+      .switch button.active {
+        background: #fff;
+        color: #202020;
+      }
+      .stage {
+        padding: 24px;
+        display: flex;
+        justify-content: center;
+        min-height: calc(100vh - 58px);
+      }
+      .app {
+        position: relative;
+        width: min(1200px, 100%);
+        height: min(790px, calc(100vh - 106px));
+        min-height: 620px;
+        background: #f8f8f8;
+        border: 1px solid #ddd;
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        box-shadow: 0 12px 40px #00000012;
+      }
+      .sidebar {
+        width: 72px;
+        flex: none;
+        border-right: 1px solid #ededed;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 18px 0;
+        gap: 20px;
+        color: #868b88;
+      }
+      .side-item {
+        text-align: center;
+        font-size: 11px;
+        color: #555;
+      }
+      .side-item i {
+        display: block;
+        font-size: 22px;
+        font-style: normal;
+        line-height: 25px;
+        color: #8b908d;
+      }
+      .side-bottom {
+        margin-top: auto;
+        background: #e8e8e8;
+        border-radius: 8px;
+        padding: 8px;
+        font-size: 18px;
+      }
+      .workspace {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        height: 53px;
+        display: flex;
+        align-items: center;
+        padding: 0 25px;
+        gap: 30px;
+        color: #838783;
+      }
+      .back {
+        font-size: 27px;
+        color: #777;
+      }
+      .search {
+        margin: auto;
+        background: #ededed;
+        border-radius: 30px;
+        width: 275px;
+        padding: 6px 14px;
+        color: #8c8c8c;
+      }
+      .search span {
+        float: right;
+        font-size: 11px;
+        background: #e1e1e1;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .window {
+        letter-spacing: 9px;
+      }
+      .surface {
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 16px 16px 0 0;
+        flex: 1;
+        overflow: auto;
+      }
+      .page {
+        max-width: 664px;
+        margin: 46px auto 80px;
+        padding: 0 0;
+      }
+      .device-head {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        margin-bottom: 30px;
+      }
+      .head-text h1 {
+        font-size: 28px;
+        margin: 0 0 5px;
+        line-height: 1.3;
+      }
+      .head-text p {
+        margin: 0;
+        color: #888;
+      }
+      .good {
+        color: #18844c;
+      }
+      .group {
+        border: 1px solid #e6e6e6;
+        border-radius: 13px;
+        box-shadow: 0 2px 4px #00000008;
+        margin-bottom: 30px;
+        padding: 0 16px;
+        background: #fff;
+      }
+      .row {
+        width: 100%;
+        min-height: 53px;
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 12px;
+        border: 0;
+        border-bottom: 1px solid #ededed;
+        background: transparent;
+        padding: 0;
+        color: #262626;
+      }
+      .row:last-child {
+        border: 0;
+      }
+      .row:hover {
+        color: #108303;
+      }
+      .row .right {
+        margin-left: auto;
+        color: #999;
+      }
+      .row .desc {
+        color: #888;
+        margin-left: auto;
+      }
+      .section-title {
+        font-size: 16px;
+        margin: 0 0 10px;
+        font-weight: 600;
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        background: #0007;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        z-index: 3;
+      }
+      .dialog {
+        background: white;
+        border-radius: 20px;
+        width: 420px;
+        max-width: 100%;
+        box-shadow: 0 24px 80px #0003;
+        overflow: hidden;
+        position: relative;
+      }
+      .close {
+        position: absolute;
+        right: 18px;
+        top: 15px;
+        background: #f1f2f1;
+        border: 0;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        color: #666;
+        font-size: 19px;
+      }
+      .modalbody {
+        text-align: center;
+        padding: 32px 32px 12px;
+      }
+      .hero {
+        height: 175px;
+        border-radius: 16px;
+        background: #f7f8f7;
+        display: grid;
+        place-items: center;
+        margin-bottom: 24px;
+        position: relative;
+      }
+      .hero .orbit {
+        position: absolute;
+        bottom: 20px;
+        right: calc(50% - 57px);
+        width: 28px;
+        height: 28px;
+        border: 3px solid white;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #e9f7e9;
+        color: #108303;
+        font-size: 14px;
+      }
+      .modalbody h2 {
+        font-size: 22px;
+        line-height: 1.35;
+        margin: 0 0 8px;
+      }
+      .modalbody p {
+        color: #777;
+        margin: 0 auto 20px;
+        max-width: 310px;
+      }
+      .smallbox {
+        border: 1px solid #ededed;
+        border-radius: 12px;
+        text-align: left;
+        padding: 13px 15px;
+        margin: 14px 0 6px;
+        color: #555;
+      }
+      .smallbox span {
+        float: right;
+        color: #168348;
+      }
+      .actions {
+        padding: 12px 32px 28px;
+      }
+      .primary,
+      .secondary {
+        display: block;
+        width: 100%;
+        height: 48px;
+        border: 0;
+        border-radius: 12px;
+        font-weight: 600;
+      }
+      .primary {
+        background: #202020;
+        color: white;
+      }
+      .secondary {
+        background: transparent;
+        color: #777;
+        margin-top: 6px;
+      }
+      .primary:hover {
+        background: #383838;
+      }
+      .secondary:hover {
+        color: #222;
+      }
+      .progress {
+        height: 4px;
+        background: #ededed;
+        border-radius: 5px;
+        overflow: hidden;
+        margin: 0 0 18px;
+      }
+      .progress:after {
+        content: '';
+        display: block;
+        width: 55%;
+        height: 100%;
+        background: #32b826;
+        animation: loading 1.2s ease-in-out infinite alternate;
+      }
+      @keyframes loading {
+        from {
+          transform: translateX(-95%);
+        }
+        to {
+          transform: translateX(180%);
+        }
+      }
+      .toast {
+        position: absolute;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #222;
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        z-index: 5;
+        white-space: nowrap;
+      }
+      .mobile.app {
+        width: 390px;
+        max-width: 100%;
+        height: 844px;
+        max-height: calc(100vh - 106px);
+        min-height: 600px;
+        border-radius: 32px;
+      }
+      .mobile .sidebar,
+      .mobile .top {
+        display: none;
+      }
+      .mobile .surface {
+        border: 0;
+        border-radius: 0;
+      }
+      .mobile .page {
+        margin: 0;
+        padding: 20px 20px 90px;
+      }
+      .mobile .mobile-top {
+        display: flex;
+      }
+      .mobile-top {
+        display: none;
+        height: 92px;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 20px 15px;
+        background: #fff;
+      }
+      .mobile-top div {
+        display: flex;
+        justify-content: space-between;
+      }
+      .mobile-top strong {
+        font-size: 17px;
+      }
+      .mobile .device-head {
+        margin: 25px 0 26px;
+        gap: 16px;
+      }
+      .mobile .head-text h1 {
+        font-size: 22px;
+      }
+      .mobile .overlay {
+        padding: 0;
+        align-items: flex-end;
+      }
+      .mobile .dialog {
+        width: 100%;
+        border-radius: 24px 24px 0 0;
+      }
+      .mobile .modalbody {
+        padding: 28px 24px 8px;
+      }
+      .mobile .actions {
+        padding: 12px 24px 32px;
+      }
+      .mobile .hero {
+        height: 150px;
+      }
+      .mobile .bottom-nav {
+        display: flex;
+      }
+      .bottom-nav {
+        display: none;
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border-top: 1px solid #eee;
+        height: 68px;
+        justify-content: space-around;
+        align-items: center;
+        color: #8b8b8b;
+        font-size: 12px;
+      }
+      .bottom-nav b {
+        color: #202020;
+      }
+      .notice {
+        font-size: 12px;
+        color: #888;
+        margin-top: 18px;
+      }
+      .note-area {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px 35px;
+        color: #667068;
+        font-size: 12px;
+      }
+      @media (max-width: 700px) {
+        .stage {
+          padding: 10px;
+        }
+        .bar {
+          padding: 0 12px;
+        }
+        .bar strong {
+          font-size: 12px;
+        }
+        .app:not(.mobile) .page {
+          padding: 0 20px;
+        }
+        .sidebar {
+          width: 52px;
+        }
+        .search {
+          width: 160px;
+        }
+        .window {
+          display: none;
+        }
+      }
+
+      [data-palm] {
+        display: block;
+        position: relative;
+        flex: none;
+      }
+      [data-palm] img,
+      [data-palm] iframe {
+        display: block;
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        width: 100%;
+        object-fit: contain;
+        border: 0;
+      }
+      .poster {
+        height: 100%;
+        width: 100%;
+      }
+      @media print {
+        [data-palm] {
+          background: center/contain no-repeat url('./palm-ui-assets/palm.png');
+        }
+        [data-palm] img,
+        [data-palm] iframe {
+          visibility: hidden;
+        }
+      }
+
+      #preview,
+      .preview-link,
+      .toggle-art {
+        border: 0;
+        background: none;
+        padding: 0;
+        color: inherit;
+      }
+      .thumb {
+        width: 96px;
+        height: 96px;
+      }
+      .mobile .thumb {
+        height: 80px;
+        width: 80px;
+      }
+      .preview-link {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        margin-top: 6px;
+        font-weight: 500;
+      }
+      .preview-link:hover {
+        color: var(--green);
+      }
+      .device-head {
+        gap: 16px;
+      }
+      .head-text h1 span {
+        white-space: nowrap;
+      }
+      .head-text h1 {
+        margin-bottom: 4px;
+      }
+      .sidebar {
+        padding: 14px 0;
+        gap: clamp(10px, 2.1vh, 22px);
+      }
+      .side-item,
+      .bottom-nav span {
+        display: grid;
+        justify-items: center;
+        gap: 5px;
+        color: #222;
+      }
+      .side-item svg,
+      .top svg,
+      .bottom-nav span:not(:last-child) {
+        color: #898989;
+      }
+      .side-bottom,
+      .right {
+        display: flex;
+      }
+      .desc + .right {
+        margin-left: 0;
+      }
+      .top {
+        flex: none;
+      }
+      .search {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .search span {
+        margin-left: auto;
+      }
+      .dialog {
+        max-height: 100%;
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      .close {
+        z-index: 3;
+        top: 12px;
+        right: 12px;
+      }
+      .hero {
+        height: 188px;
+        background: radial-gradient(ellipse at center, #f4f4f4, #fff 72%);
+        margin: 0 0 16px;
+      }
+      .mobile .hero {
+        height: 160px;
+      }
+      .toggle-art {
+        position: absolute;
+        bottom: 4px;
+        right: 0;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid #e8e8e8;
+        padding: 5px 10px;
+        border-radius: 16px;
+        background: #fff;
+        color: #555;
+      }
+      .gesture {
+        font-size: 12px;
+        margin: -12px 0 16px;
+        color: #767676;
+      }
+      .orbit {
+        font-weight: bold;
+        pointer-events: none;
+      }
+      .hero .orbit {
+        right: calc(50% - 78px);
+        width: 34px;
+        height: 34px;
+        background: #168348;
+        color: white;
+        font-size: 18px;
+      }
+      .hero .orbit.bad {
+        background: #b44232;
+      }
+      .accessory {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 12px;
+      }
+      .accessory i {
+        height: 40px;
+        width: 40px;
+      }
+      .accessory span {
+        margin-left: auto;
+        color: #737373;
+        font-size: 12px;
+      }
+      .mobile .mobile-top {
+        flex: none;
+      }
+      .mobile .bottom-nav {
+        height: 66px;
+      }
+      .mobile .page {
+        padding-top: 0;
+      }
+      .mobile .head-text h1 {
+        font-size: 20px;
+      }
+      .mobile .device-head {
+        margin-top: 14px;
+      }
+      .mobile .row {
+        font-size: 16px;
+        min-height: 56px;
+      }
+      .mobile .bar {
+        gap: 4px;
+      }
+      .bar .switch {
+        flex: none;
+      }
+      .mobile .group {
+        margin-bottom: 24px;
+      }
+      @media (max-width: 700px) {
+        .bar {
+          height: 48px;
+        }
+        .bar strong {
+          font-size: 0;
+        }
+        .bar strong:before {
+          content: '掌静脉配件';
+          font-size: 13px;
+        }
+        .stage {
+          padding: 0;
+          min-height: 0;
+        }
+        .mobile.app {
+          border-radius: 0;
+          max-height: none;
+          height: calc(100dvh - 48px);
+          min-height: 0;
+          width: 100%;
+          max-width: 430px;
+        }
+        .app:not(.mobile) {
+          width: 100%;
+          overflow: auto;
+        }
+        .app:not(.mobile) .workspace {
+          min-width: 550px;
+        }
+        .app:not(.mobile) .overlay {
+          position: fixed;
+        }
+        .mobile .modalbody {
+          padding: 22px 18px 4px;
+        }
+        .mobile .actions {
+          padding: 8px 20px 18px;
+        }
+        .mobile .head-text h1 span {
+          display: block;
+          font-size: 14px;
+          color: #666;
+          font-weight: 500;
+        }
+        .mobile .device-head {
+          gap: 12px;
+        }
+      }
+      @media (max-height: 710px) {
+        .mobile .hero,
+        .hero {
+          height: 140px;
+        }
+        .modalbody {
+          padding-top: 20px;
+        }
+        .modalbody p {
+          margin-bottom: 12px;
+        }
+        .gesture {
+          margin-bottom: 8px;
+        }
+        .actions {
+          padding-bottom: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress:after {
+          animation: none;
+          width: 100%;
+          opacity: 0.32;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <strong>ONEKEY · 掌静脉配件交互原型</strong>
+      <div class="switch" role="group" aria-label="选择设备预览">
+        <button id="desktop" class="active">电脑端</button>
+        <button id="mobile">手机端</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="app" id="app">
+        <aside class="sidebar">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            width="24"
+            height="24"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path d="M22 19H2v-2h20v2Zm0-6H2v-2h20v2Zm0-6H2V5h20v2Z" />
+          </svg>
+
+          <div class="side-item">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path d="M15.5 13.25a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z" />
+              <path
+                fill-rule="evenodd"
+                d="M17 8h4v13H7a4 4 0 0 1-4-4V6.5A3.5 3.5 0 0 1 6.5 3H17v5ZM5 17a2 2 0 0 0 2 2h12v-9H6.5c-.537 0-1.045-.12-1.5-.337V17ZM6.5 5a1.5 1.5 0 1 0 0 3H15V5H6.5Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            钱包
+          </div>
+          <div class="side-item">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M8 9h3v10H8v3H6v-3H3V9h3V2h2v7Zm-3 8h4v-6H5v6ZM18 5h3v14h-3v3h-2v-3h-3V5h3V2h2v3Zm-3 12h4V7h-4v10Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            市场
+          </div>
+          <div class="side-item">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M21 16H6.914l2.293 2.293-1.414 1.414L2.086 14H21v2Zm.914-6H3V8h14.086l-2.293-2.293 1.414-1.414L21.914 10Z"
+              />
+            </svg>
+            交易
+          </div>
+          <div class="side-item">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M20.99 21H3v-7h5.33V8.5h5.33V3h7.33v18ZM5 19h3.33v-3H5v3Zm5.33 0h3.33v-8.5h-3.33V19Zm5.33 0h3.33V5h-3.33v14Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            合约
+          </div>
+          <div class="side-item">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="m7.414 11-3.5 3.5L9.5 20.086l3.5-3.5L14.414 18 9.5 22.914 1.086 14.5 6 9.586 7.414 11Z"
+              />
+              <path d="M16.414 9 9 16.414 7.586 15 15 7.586 16.414 9Z" />
+              <path
+                d="M22.914 9.5 18 14.414 16.586 13l3.5-3.5L14.5 3.914l-3.5 3.5L9.586 6 14.5 1.086 22.914 9.5Z"
+              />
+            </svg>
+            DeFi
+          </div>
+          <div class="side-item">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M15.333 2A2.667 2.667 0 0 1 18 4.667c0 .86-.251 1.66-.683 2.333H21v6h-1v8H4v-8H3V7h3.683A4.312 4.312 0 0 1 6 4.667 2.667 2.667 0 0 1 8.667 2c1.34 0 2.538.609 3.333 1.564A4.324 4.324 0 0 1 15.333 2ZM6 19h5v-6H6v6Zm7 0h5v-6h-5v6Zm-8-8h6V9H5v2Zm8 0h6V9h-6v2ZM8.667 4A.667.667 0 0 0 8 4.667 2.333 2.333 0 0 0 10.333 7H11v-.667A2.333 2.333 0 0 0 8.667 4Zm6.666 0A2.333 2.333 0 0 0 13 6.333V7h.667A2.333 2.333 0 0 0 16 4.667.667.667 0 0 0 15.333 4Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            推荐
+          </div>
+          <div class="side-item">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"
+                clip-rule="evenodd"
+              />
+              <path
+                fill-rule="evenodd"
+                d="m17.962 17.274-.153.535-.535.153-15.73 4.494 4.494-15.73.153-.535.535-.153 15.73-4.494-4.494 15.73ZM7.809 7.81 4.456 19.543 16.19 16.19l3.353-11.734L7.809 7.81Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            浏览器
+          </div>
+          <div class="side-bottom">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path d="M15 20H9v-2h6v2Z" />
+              <path fill-rule="evenodd" d="M19 23H5V1h14v22ZM7 21h10V3H7v18Z" clip-rule="evenodd" />
+            </svg>
+          </div>
+        </aside>
+        <div class="workspace">
+          <div class="top">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M15.707 4.707 8.414 12l7.293 7.293-1.414 1.414L5.586 12l8.707-8.707 1.414 1.414Z"
+              />
+            </svg>
+            <div class="search">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="18"
+                height="18"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M11 3a8 8 0 0 1 8 8c0 1.849-.63 3.549-1.683 4.903L21.414 20 20 21.414l-4.097-4.097A7.962 7.962 0 0 1 11 19a8 8 0 1 1 0-16Zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              搜索任何内容
+              <span>CTRL K</span>
+            </div>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              width="24"
+              height="24"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M12 2a7.308 7.308 0 0 1 7.299 6.942l.19 3.798L21 15.764V18h-4.102a5 5 0 0 1-9.796 0H3v-2.236l1.51-3.024.191-3.798A7.308 7.308 0 0 1 12 2ZM9.174 18A3 3 0 0 0 12 20a3 3 0 0 0 2.827-2H9.174ZM12 4a5.307 5.307 0 0 0-5.3 5.042l-.201 4.008-.01.21L5.118 16h13.763l-1.37-2.74-.011-.21-.2-4.008A5.307 5.307 0 0 0 12 4Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span class="window">− □ ×</span>
+          </div>
+          <div class="mobile-top">
+            <div>
+              <b>9:41</b>
+              <span>▴ ᴡɪꜰɪ ▰</span>
+            </div>
+            <div>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="24"
+                height="24"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M15.707 4.707 8.414 12l7.293 7.293-1.414 1.414L5.586 12l8.707-8.707 1.414 1.414Z"
+                />
+              </svg>
+              <strong>设备管理</strong>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="24"
+                height="24"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M8 10.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Zm4 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Zm4 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"
+                />
+                <path
+                  fill-rule="evenodd"
+                  d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </div>
+          </div>
+          <main class="surface">
+            <div class="page">
+              <div class="device-head">
+                <button id="preview" aria-label="查看掌静脉配件 3D 模型">
+                  <span class="thumb" data-palm="pulse"></span>
+                </button>
+                <div class="head-text">
+                  <h1>
+                    YMVEIN Palm Pro
+                    <span>(GK1211)</span>
+                  </h1>
+                  <p>
+                    <span id="statusText">未连接</span>
+                    　·　USB 配件
+                  </p>
+                  <button class="preview-link" id="view3d">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M8 20H6a2 2 0 0 1-2-2v-2m12 4h2a2 2 0 0 0 2-2v-2M4 8V6a2 2 0 0 1 2-2h2m8 0h2a2 2 0 0 1 2 2v2m-5 2.286L12 12m0 0-3-1.714M12 12v3.5m-.496-7.216-2.5 1.428a1 1 0 0 0-.504.868v2.84a1 1 0 0 0 .504.868l2.5 1.428a1 1 0 0 0 .992 0l2.5-1.428a1 1 0 0 0 .504-.868v-2.84a1 1 0 0 0-.504-.868l-2.5-1.428a1 1 0 0 0-.992 0Z"
+                      />
+                    </svg>
+                    查看 3D 模型
+                  </button>
+                </div>
+              </div>
+              <div class="group">
+                <button class="row" id="discover">
+                  连接掌静脉配件
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+                <button class="row" id="check">
+                  检查设备
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+                <button class="row" id="verify">
+                  使用掌静脉验证
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+                <button class="row" id="help">
+                  硬件故障排除
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+              <h2 class="section-title">安全</h2>
+              <div class="group">
+                <button class="row" id="setting">
+                  掌静脉验证
+                  <span class="desc" id="settingText">未设置</span>
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+                <button class="row" id="replace">
+                  更换配件
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+                <button class="row" id="disconnect">
+                  断开连接
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+              <h2 class="section-title">关于</h2>
+              <div class="group">
+                <button class="row" id="about">
+                  关于配件
+                  <span class="right">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M15.414 12 10 17.414 8.586 16l4-4-4-4L10 6.586 15.414 12Z" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </main>
+          <div class="bottom-nav">
+            <span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path d="M15.5 13.25a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z" />
+                <path
+                  fill-rule="evenodd"
+                  d="M17 8h4v13H7a4 4 0 0 1-4-4V6.5A3.5 3.5 0 0 1 6.5 3H17v5ZM5 17a2 2 0 0 0 2 2h12v-9H6.5c-.537 0-1.045-.12-1.5-.337V17ZM6.5 5a1.5 1.5 0 1 0 0 3H15V5H6.5Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              钱包
+            </span>
+            <span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M8 9h3v10H8v3H6v-3H3V9h3V2h2v7Zm-3 8h4v-6H5v6ZM18 5h3v14h-3v3h-2v-3h-3V5h3V2h2v3Zm-3 12h4V7h-4v10Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              市场
+            </span>
+            <span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M21 16H6.914l2.293 2.293-1.414 1.414L2.086 14H21v2Zm.914-6H3V8h14.086l-2.293-2.293 1.414-1.414L21.914 10Z"
+                />
+              </svg>
+              交易
+            </span>
+            <span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"
+                  clip-rule="evenodd"
+                />
+                <path
+                  fill-rule="evenodd"
+                  d="m17.962 17.274-.153.535-.535.153-15.73 4.494 4.494-15.73.153-.535.535-.153 15.73-4.494-4.494 15.73ZM7.809 7.81 4.456 19.543 16.19 16.19l3.353-11.734L7.809 7.81Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              浏览器
+            </span>
+            <span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                width="22"
+                height="22"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path d="M15 20H9v-2h6v2Z" />
+                <path fill-rule="evenodd" d="M19 23H5V1h14v22ZM7 21h10V3H7v18Z" clip-rule="evenodd" />
+              </svg>
+              设备
+            </span>
+          </div>
+        </div>
+        <div id="layer"></div>
+      </div>
+    </div>
+    <div class="note-area">交互原型 · 设备连接、设置与识别均为模拟，不访问实际硬件。</div>
+    <script src="./palm-ui-assets/media.js"></script>
+    <script>
+      const $ = (s) => document.querySelector(s);
+      let connected = false,
+        ready = false,
+        timer;
+      const layer = $('#layer');
+      let lastButton;
+      function show(x) {
+        if (!layer.firstChild) lastButton = document.activeElement;
+        clearTimeout(timer);
+        layer.innerHTML = `<div class="overlay" id="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><button class="close" aria-label="关闭">×</button><div class="modalbody"><div class="hero"><div class="poster" data-palm="${
+          x.art || (x.progress ? 'pulse' : 'still')
+        }"></div>${x.art === 'model' ? '<button class="toggle-art" type="button">静态图</button>' : ''}${
+          x.icon ? '<div class="orbit ' + (x.icon === '!' ? 'bad' : '') + '">' + x.icon + '</div>' : ''
+        }</div>${
+          x.art === 'model' ? '<div class="gesture">拖动旋转 · 双击复位</div>' : ''
+        }<h2 id="dialog-title">${x.title}</h2><p>${x.text}</p>${
+          x.progress ? '<div class="progress"></div>' : ''
+        }${x.extra || ''}</div><div class="actions">${
+          x.action ? `<button class="primary" id="mainAction">${x.action}</button>` : ''
+        }<button class="secondary" id="secondAction">${
+          x.secondary || '取消'
+        }</button></div></div></div>`;
+        palmMedia.mount(layer);
+        const toggle = $('.toggle-art');
+        if (toggle) {
+          const poster = $('.poster');
+          const gesture = $('.gesture');
+          const sync = () => {
+            const mode = poster.dataset.mode;
+            toggle.hidden = !!poster.dataset.unavailable;
+            toggle.textContent = mode === 'still' ? '3D 视图' : '静态图';
+            gesture.textContent =
+              mode === 'model'
+                ? '拖动旋转 · 双击复位'
+                : mode === 'loading'
+                ? '正在载入 3D 模型…'
+                : '静态预览';
+          };
+          new MutationObserver(sync).observe(poster, { attributeFilter: ['data-mode'] });
+          sync();
+          toggle.onclick = () => {
+            poster.dataset.palm = poster.dataset.mode === 'still' ? 'model' : 'still';
+            poster.dataset.manual = '';
+            palmMedia.mount($('.hero'));
+          };
+        }
+        $('.close').onclick = close;
+        $('#secondAction').onclick = x.onSecondary || close;
+        if (x.action) $('#mainAction').onclick = x.onAction;
+        $('.close').focus();
+        if (x.auto) timer = setTimeout(x.auto, 1100);
+      }
+      function close() {
+        clearTimeout(timer);
+        layer.innerHTML = '';
+        lastButton?.focus();
+      }
+      function update() {
+        $('#statusText').innerHTML = connected ? '<span class="good">● 已连接</span>' : '未连接';
+        $('#settingText').textContent = ready ? '已启用' : '未设置';
+        $('#discover').firstChild.textContent = connected ? '查看连接状态' : '连接掌静脉配件';
+      }
+      function discovery() {
+        show({
+          title: '发现掌静脉配件',
+          art: 'model',
+          text: '连接后，可在 OneKey 中使用掌静脉验证身份。',
+          extra:
+            '<div class="smallbox accessory"><i data-palm="pulse"></i><b>YMVEIN Palm Pro</b><span>USB</span></div>',
+          action: '连接',
+          secondary: '稍后再说',
+          onAction: permission,
+        });
+      }
+      function permission() {
+        show({
+          title: '允许访问配件',
+          text: 'OneKey 需要访问 USB 配件，以检查设备并发起验证。',
+          action: '继续',
+          secondary: '暂不允许',
+          onAction: connecting,
+          onSecondary: () =>
+            show({
+              title: '无法访问配件',
+              text: '请允许系统访问配件，然后重试。',
+              action: '重试',
+              onAction: permission,
+            }),
+        });
+      }
+      function connecting() {
+        show({
+          title: '正在连接',
+          text: '请保持配件连接，完成后将自动检查。',
+          progress: true,
+          auto: () => {
+            connected = true;
+            update();
+            checkSetup();
+          },
+        });
+      }
+      function checkSetup() {
+        show({
+          title: '配件已连接',
+          text: '设备已连接。请完成掌静脉设置后开始使用。',
+          icon: '✓',
+          extra:
+            '<div class="smallbox">设备连接 <span>已连接</span></div><div class="smallbox">掌静脉验证 <span style="color:#a57b1d">待设置</span></div>',
+          action: '继续设置',
+          onAction: setup,
+        });
+      }
+      function setup() {
+        show({
+          title: '设置掌静脉验证',
+          text: '请按照设备支持的方式完成设置，完成后返回检查。',
+          action: '模拟设置完成',
+          onAction: () => {
+            ready = true;
+            update();
+            show({
+              title: '配件已准备就绪',
+              text: '你可以在支持的操作中使用掌静脉验证。',
+              icon: '✓',
+              action: '完成',
+              secondary: '试用验证',
+              onAction: close,
+              onSecondary: verification,
+            });
+          },
+        });
+      }
+      function verification() {
+        if (!connected) {
+          show({
+            title: '配件未连接',
+            text: '请先连接掌静脉配件，再进行验证。',
+            action: '连接配件',
+            onAction: discovery,
+          });
+          return;
+        }
+        if (!ready) {
+          checkSetup();
+          return;
+        }
+        show({
+          title: '使用掌静脉验证',
+          text: '正在验证：解锁 OneKey。请按照配件的指引完成验证。',
+          progress: true,
+          action: '模拟验证成功',
+          secondary: '模拟验证失败',
+          onAction: success,
+          onSecondary: failure,
+        });
+      }
+      function success() {
+        show({
+          title: '验证成功',
+          text: '身份验证已完成，可以继续当前操作。',
+          icon: '✓',
+          action: '完成',
+          secondary: '再次验证',
+          onAction: close,
+          onSecondary: verification,
+        });
+      }
+      function failure() {
+        show({
+          title: '未能完成验证',
+          text: '请检查配件连接，调整操作后重试。',
+          icon: '!',
+          action: '重新验证',
+          secondary: '取消',
+          onAction: verification,
+        });
+      }
+      function inspect() {
+        if (!connected) {
+          verification();
+          return;
+        }
+        show({
+          title: '设备检查',
+          text: '以下为模拟的检查结果。',
+          icon: '✓',
+          extra: `<div class="smallbox">设备连接 <span>已连接</span></div><div class="smallbox">掌静脉验证 <span>${
+            ready ? '可使用' : '待设置'
+          }</span></div>`,
+          action: '完成',
+          onAction: close,
+        });
+      }
+      $('#discover').onclick = () => (connected ? inspect() : discovery());
+      $('#check').onclick = inspect;
+      $('#verify').onclick = verification;
+      $('#setting').onclick = () => (connected ? setup() : discovery());
+      $('#replace').onclick = () =>
+        show({
+          title: '更换掌静脉配件',
+          art: 'model',
+          text: '连接新配件并完成检查后，再按照提示完成切换。',
+          action: '连接新配件',
+          onAction: discovery,
+        });
+      $('#disconnect').onclick = () =>
+        show({
+          title: '断开配件？',
+          text: '断开后，掌静脉验证将暂时不可用。重新连接后可再次检查。',
+          action: '断开连接',
+          onAction: () => {
+            connected = false;
+            update();
+            close();
+          },
+        });
+      $('#help').onclick = () =>
+        show({
+          title: '检查连接',
+          text: '请检查连接线和 USB 权限，然后重新连接配件。',
+          action: '重新连接',
+          onAction: discovery,
+        });
+      $('#about').onclick = () =>
+        show({
+          title: 'YMVEIN Palm Pro',
+          art: 'model',
+          text: '掌静脉配件 · GK1211',
+          extra:
+            '<div class="smallbox">USB 连接<span>' + (connected ? '已连接' : '未连接') + '</span></div>',
+          action: connected ? '使用掌静脉验证' : '连接配件',
+          secondary: '关闭',
+          onAction: connected ? verification : discovery,
+        });
+      $('#preview').onclick = $('#view3d').onclick = $('#about').onclick;
+      palmMedia.mount();
+      for (const type of ['desktop', 'mobile'])
+        $('#' + type).onclick = () => {
+          $('#app').classList.toggle('mobile', type === 'mobile');
+          $('#desktop').classList.toggle('active', type === 'desktop');
+          $('#mobile').classList.toggle('active', type === 'mobile');
+        };
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close();
+      });
+      if (matchMedia('(max-width:700px)').matches) $('#mobile').click();
+    </script>
+  </body>
+</html>

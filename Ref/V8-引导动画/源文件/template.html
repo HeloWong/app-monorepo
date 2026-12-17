@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneKey · 掌静脉验证</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#161719;background:linear-gradient(140deg,#eef0f2,#e0e5ea);color-scheme:light}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center}
+button{-webkit-tap-highlight-color:transparent;font:inherit;color:inherit;cursor:pointer;border:none;background:none;display:grid;place-items:center}
+button:focus-visible{outline:3px solid #138348;outline-offset:-3px}
+#open{background:#17181a;color:white;padding:13px 24px;font-weight:600;border-radius:14px}
+#open:hover{background:#333}
+body:has(dialog[open]) #open{visibility:hidden}
+dialog{border:none;margin:auto;padding:0;width:min(412px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);color:inherit;border-radius:28px;box-shadow:0 24px 64px -22px #18252d42,0 3px 10px #15212c0a;background:#fff;text-align:center;overflow-x:hidden;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(33,40,51,.05);backdrop-filter:blur(6px)}
+header{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 12px 0 22px}
+header>svg{width:94px;display:block}
+.icon{width:44px;height:44px;position:relative;isolation:isolate;color:#54585e;border-radius:50%}
+.icon:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#151a210d;z-index:-1}
+.icon:hover:before{background:#151a2119}
+.icon:active{transform:scale(.96)}
+#toggle{position:absolute;bottom:1px;right:1px;color:#585e67}
+#toggle:before{background:#ffffffe0}
+#toggle:hover:before{background:#fff}
+#toggle[aria-label="暂停演示"] .play,#toggle[aria-label="播放演示"] .pause{display:none}
+.visual{position:relative;margin:0 16px;overflow:hidden;border-radius:18px;background:#eff1f5}
+video{width:100%;display:block;aspect-ratio:5/4}
+.copy{padding:22px 12px 28px}
+h1{font-size:23px;font-weight:650;line-height:1.42;letter-spacing:.02em;margin:0}
+p{font-size:15px;color:#60656d;line-height:1.65;margin:8px auto 0;text-wrap:balance}
+.status{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:#555b60;margin-top:20px}
+.status svg{width:16px;height:16px;color:#20993b;animation:spin 1.3s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.paused *{animation-play-state:paused!important}
+@media(max-width:375px){p{font-size:clamp(13px,3.8vw,14px)}.copy{padding-inline:9px}h1{font-size:21px}}
+@media(max-height:530px){.visual{width:min(calc(100% - 32px),52dvh);margin:auto}header{height:54px}.copy{padding:6px 10px 14px}.status{margin-top:10px}}
+</style>
+</head>
+<body>
+<button id="open">重新演示掌静脉验证</button>
+<dialog aria-labelledby="heading" aria-describedby="instruction">
+<header>
+<!--brand-->
+<button class="icon" id="close" aria-label="关闭" title="关闭" autofocus><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</header>
+<div class="visual">
+<video muted playsinline loop preload="auto" src="<!--mp4-->" aria-label="手掌从下方移到蓝色光环上方，侧视角下白灯亮起，手掌缓慢下移，悬停后再抬起"></video>
+<button class="icon" id="toggle" aria-label="播放演示" title="播放演示">
+<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
+<path class="pause" d="M5 4h3.4v12H5zM11.6 4h3.4v12h-3.4z"/><path class="play" d="M5 3l12 7-12 7z"/></svg>
+</button>
+</div>
+<div class="copy">
+<h1 id="heading">掌静脉验证</h1>
+<p id="instruction">请张开手掌，掌心朝下对准光环</p>
+<div class="status" role="status">
+<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="8" opacity=".18"/><path d="M10 2a8 8 0 0 1 8 8" stroke-linecap="round"/></svg>
+等待感应
+</div>
+</div>
+</dialog>
+<script>
+(()=>{
+ const dialog=document.querySelector('dialog'),toggle=document.querySelector('#toggle'),clip=document.querySelector('video')
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+ const hint=document.querySelector('#instruction')
+ const update=()=>{
+  const t=clip.currentTime
+  const message=t<4.95||t>=10.58?'请张开手掌，掌心朝下对准光环'
+   :t<8.16?'缓慢下移并悬停，无需接触设备':'保持掌心朝下，缓慢抬起手掌'
+  if(hint.textContent!==message)hint.textContent=message
+ }
+ function sync(){
+  dialog.classList.toggle('paused',clip.paused)
+  toggle.title=clip.paused?'播放演示':'暂停演示'
+  toggle.setAttribute('aria-label',toggle.title)
+ }
+ const play=()=>clip.play().catch(sync)
+ function start(){
+  if(!dialog.open)return
+  clip.pause()
+  clip.currentTime=reduce.matches?7.96:0
+  if(!reduce.matches)play()
+  sync();update()
+ }
+ function show(){
+  if(dialog.open)return
+  dialog.showModal()
+  start()
+ }
+ const hide=()=>dialog.close()
+ clip.onplay=clip.onpause=sync
+ clip.ontimeupdate=clip.onseeked=update
+ if('requestVideoFrameCallback' in clip){
+   const followFrame=()=>{update();clip.requestVideoFrameCallback(followFrame)}
+   clip.requestVideoFrameCallback(followFrame)
+ }
+ dialog.onclose=()=>{if(!dialog.open)clip.pause()}
+ document.querySelector('#open').onclick=show
+ document.querySelector('#close').onclick=hide
+ toggle.onclick=()=>clip.paused?play():clip.pause()
+ reduce.addEventListener('change',start)
+ window.OneKeyPalmGuide=Object.freeze({show,hide})
+ window.addEventListener('onekey:connected',show)
+ window.addEventListener('onekey:disconnected',hide)
+ if(!new URLSearchParams(location.search).has('manual'))show()
+})()
+</script>
+</body></html>

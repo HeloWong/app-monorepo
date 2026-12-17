@@ -4,6 +4,7 @@ import path from 'path';
 import { utilityProcess } from 'electron';
 import Logger from 'electron-log/main';
 
+import type { IYmveinDeviceInfo } from '@onekeyhq/shared/src/biologyAuth/types';
 import {
   EDesktopIpcChannel,
   type IYmveinAuthStatePayload,
@@ -69,7 +70,10 @@ function emitYmveinAuthState(
   if (!isYmveinAuthMode()) return;
   try {
     if (ownerWindow && !ownerWindow.isDestroyed()) {
-      ownerWindow.webContents.send(EDesktopIpcChannel.YMVEIN_AUTH_STATE, payload);
+      ownerWindow.webContents.send(
+        EDesktopIpcChannel.YMVEIN_AUTH_STATE,
+        payload,
+      );
     }
   } catch {
     // Ignore renderer send failure during window shutdown.
@@ -216,6 +220,43 @@ export const checkAvailabilityAsync = async () => {
   }
   return cacheWindowsHelloSupported;
 };
+
+export const getYmveinDeviceInfoAsync =
+  async (): Promise<IYmveinDeviceInfo> => {
+    if (process.platform !== 'win32' || !isYmveinAuthMode()) {
+      return { available: false, error: 'not_supported' };
+    }
+    startService(EServiceName.WindowsHello);
+    if (!checkServiceExist(EServiceName.WindowsHello)) {
+      return { available: false, error: 'service_unavailable' };
+    }
+    if (windowsHelloVerificationPending) {
+      // Identify owns the exclusive WinUSB handle; report busy instead of probing.
+      return { available: true, busy: true };
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const info = await Promise.race([
+        postServiceMessage<IYmveinDeviceInfo>(
+          EServiceName.WindowsHello,
+          EWindowHelloEventType.GetYmveinDeviceInfo,
+        ),
+        new Promise<IYmveinDeviceInfo>((resolve) => {
+          timer = setTimeout(
+            () => resolve({ available: false, error: 'timeout' }),
+            8000,
+          );
+        }),
+      ]);
+      if (!info.busy) {
+        cacheWindowsHelloSupported = Boolean(info.available);
+        cacheWindowsHelloCheckedAt = Date.now();
+      }
+      return info;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 
 export const cancelVerificationAsync = () => {
   if (process.platform !== 'win32') return;

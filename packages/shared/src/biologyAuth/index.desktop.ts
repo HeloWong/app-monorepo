@@ -11,7 +11,7 @@ import {
 import { defaultLogger } from '../logger/logger';
 import { memoizee } from '../utils/cacheUtils';
 
-import type { IBiologyAuth } from './types';
+import type { IBiologyAuth, IYmveinDeviceInfo } from './types';
 import type {
   LocalAuthenticationError,
   LocalAuthenticationResult,
@@ -55,46 +55,46 @@ export const biologyAuthenticate: (
     const result = await globalThis?.desktopApiProxy?.security?.promptTouchID(
       promptMessage || messages[ETranslations.global_unlock],
     );
-      if (result.success) {
-        return {
-          success: true,
-        } as LocalAuthenticationResult;
-      }
-      if (result.isSupport) {
-        if (platformEnv.isDesktopMac) {
-          // Electron rejects with the OS-language LAError description only, so
-          // a dismissal can't be told apart from a rare system failure. The
-          // system sheet handles failed matches and the password fallback
-          // itself, so treat both as a dismissal and keep the description in
-          // the logs.
-          defaultLogger.setting.page.biologyAuthDebug('touchId:rejected', {
-            reason: result.error,
-          });
-          return {
-            success: false,
-            error: BIOLOGY_AUTH_CANCEL_ERROR,
-          };
-        }
+    if (result.success) {
+      return {
+        success: true,
+      } as LocalAuthenticationResult;
+    }
+    if (result.isSupport) {
+      if (platformEnv.isDesktopMac) {
+        // Electron rejects with the OS-language LAError description only, so
+        // a dismissal can't be told apart from a rare system failure. The
+        // system sheet handles failed matches and the password fallback
+        // itself, so treat both as a dismissal and keep the description in
+        // the logs.
+        defaultLogger.setting.page.biologyAuthDebug('touchId:rejected', {
+          reason: result.error,
+        });
         return {
           success: false,
-          error: (result.error ||
-            'biologyAuthenticate failed') as unknown as LocalAuthenticationError,
-          warning: result.error,
+          error: BIOLOGY_AUTH_CANCEL_ERROR,
         };
       }
       return {
         success: false,
-        error: 'not_available',
-      };
-    } catch (e: unknown) {
-      const authError = e as { message: string };
-      return {
-        success: false,
-        error: (authError?.message ||
+        error: (result.error ||
           'biologyAuthenticate failed') as unknown as LocalAuthenticationError,
+        warning: result.error,
       };
     }
-  };
+    return {
+      success: false,
+      error: 'not_available',
+    };
+  } catch (e: unknown) {
+    const authError = e as { message: string };
+    return {
+      success: false,
+      error: (authError?.message ||
+        'biologyAuthenticate failed') as unknown as LocalAuthenticationError,
+    };
+  }
+};
 
 export const cancelBiologyAuthenticate = async () => {
   await (
@@ -104,10 +104,22 @@ export const cancelBiologyAuthenticate = async () => {
   )?.cancelTouchID?.();
 };
 
+export const getYmveinDeviceInfo = async (): Promise<
+  IYmveinDeviceInfo | undefined
+> => {
+  if (!platformEnv.isDesktopWin) return undefined;
+  return (
+    globalThis?.desktopApiProxy?.security as
+      | { getYmveinDeviceInfo?: () => Promise<IYmveinDeviceInfo> }
+      | undefined
+  )?.getYmveinDeviceInfo?.();
+};
+
 const biologyAuth: IBiologyAuth = {
   isSupportBiologyAuth,
   biologyAuthenticate,
   getBiologyAuthType,
   cancelBiologyAuthenticate,
+  getYmveinDeviceInfo,
 };
 export default biologyAuth;

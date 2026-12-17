@@ -14,8 +14,11 @@ function loadWindowsHelloModule() {
 
 type IYmveinCheckResult = {
   available?: boolean;
+  busy?: boolean;
   deviceId?: string;
   userCount?: number;
+  cameraReady?: boolean;
+  modelsReady?: boolean;
   error?: string;
 };
 
@@ -72,6 +75,9 @@ function resolveYmveinHelperPath(): string | null {
   }
   const candidates = [
     process.env.ONEKEY_YMVEIN_HELPER_PATH,
+    process.resourcesPath
+      ? path.join(process.resourcesPath, 'bin/ymvein/ymvein-auth-helper.exe')
+      : null,
     path.resolve(
       __dirname,
       '../../../native-modules/ymvein-auth-helper/ymvein-auth-helper.exe',
@@ -298,6 +304,29 @@ async function checkWindowsHelloAvailability(
   }
 }
 
+async function getYmveinDeviceInfo(): Promise<IYmveinCheckResult> {
+  const ymveinHelper = resolveYmveinHelperPath();
+  if (!ymveinHelper) {
+    return { available: false, error: 'ymvein-auth-helper not found' };
+  }
+  if (ymveinIdentifyActive) {
+    return { available: true, busy: true };
+  }
+  return enqueueUsbOperation(async () => {
+    if (ymveinIdentifyActive) {
+      return { available: true, busy: true };
+    }
+    try {
+      return await runYmveinCheck(ymveinHelper);
+    } catch (error) {
+      return {
+        available: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+}
+
 async function requestVerificationAsync(
   requestId: string,
   params: { message: string; windowHandle: number[] },
@@ -408,6 +437,14 @@ process.parentPort.on(
         break;
       case EWindowHelloEventType.CancelVerification:
         cancelActiveYmveinIdentify();
+        break;
+      case EWindowHelloEventType.GetYmveinDeviceInfo:
+        void getYmveinDeviceInfo().then((info) => {
+          process.parentPort.postMessage({
+            type: EWindowHelloEventType.GetYmveinDeviceInfo,
+            result: info,
+          });
+        });
         break;
       default:
         break;

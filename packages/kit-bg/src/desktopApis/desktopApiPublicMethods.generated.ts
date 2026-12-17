@@ -53,6 +53,7 @@ export const desktopApiPublicMethods: Readonly<
     'clearHyperLiquidAgentSession',
     'getAppSessionUnlocked',
     'getHyperLiquidAgentSession',
+    'getYmveinDeviceInfo',
     'promptTouchID',
     'setAppSessionUnlocked',
     'setContentProtection',

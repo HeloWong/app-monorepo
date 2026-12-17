@@ -24,6 +24,11 @@ import {
   ANIMATE_ONLY_OPACITY_TRANSFORM,
 } from '@onekeyhq/components/src/utils/animationConstants';
 import { ONEKEY_BUY_HARDWARE_URL } from '@onekeyhq/shared/src/config/appConfig';
+import {
+  YMVEIN_PALM_PRO_DISPLAY_NAME,
+  YMVEIN_PALM_PRO_MODEL,
+  isYmveinPalmDemoEnabled,
+} from '@onekeyhq/shared/src/config/demoMockConfig';
 import { ETranslations } from '@onekeyhq/shared/src/locale';
 import { defaultLogger } from '@onekeyhq/shared/src/logger/logger';
 import platformEnv from '@onekeyhq/shared/src/platformEnv';
@@ -60,14 +65,25 @@ export default function PickYourDevice() {
     }>
   >(
     () => [
-      {
-        name: intl.formatMessage({
-          id: ETranslations.onekey_pro_series__title,
-        }),
-        tags: [{ label: 'Pro' }, { label: 'Pro 2' }],
-        deviceType: [EDeviceType.Pro, EDeviceType.Pro2],
-        image: require('@onekeyhq/kit/assets/pick-pro-2.png'),
-      },
+      isYmveinPalmDemoEnabled()
+        ? {
+            // DEMO_ONLY: the mock Pro is presented as the palm-vein accessory.
+            name: YMVEIN_PALM_PRO_DISPLAY_NAME,
+            tags: [
+              { label: YMVEIN_PALM_PRO_MODEL },
+              { label: '掌静脉', icon: 'TouchIdSolid' as IKeyOfIcons },
+            ],
+            deviceType: [EDeviceType.Pro, EDeviceType.Pro2],
+            image: require('@onekeyhq/kit/assets/ymvein/palm-pro.png'),
+          }
+        : {
+            name: intl.formatMessage({
+              id: ETranslations.onekey_pro_series__title,
+            }),
+            tags: [{ label: 'Pro' }, { label: 'Pro 2' }],
+            deviceType: [EDeviceType.Pro, EDeviceType.Pro2],
+            image: require('@onekeyhq/kit/assets/pick-pro-2.png'),
+          },
       {
         name: 'OneKey Neo',
         deviceType: [EDeviceType.Neo],

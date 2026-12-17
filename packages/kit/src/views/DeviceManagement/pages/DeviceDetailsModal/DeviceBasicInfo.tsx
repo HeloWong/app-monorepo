@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useIntl } from 'react-intl';
 
 import {
+  Button,
   Icon,
   SizableText,
   XStack,
@@ -20,6 +21,7 @@ import {
   useWalletWithDeviceAtom,
 } from '@onekeyhq/kit/src/states/jotai/contexts/deviceDetails';
 import { WalletRenameButton } from '@onekeyhq/kit/src/views/AccountManagerStacks/components/WalletRename';
+import { isYmveinPalmDemoEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { ETranslations } from '@onekeyhq/shared/src/locale';
 import accountUtils from '@onekeyhq/shared/src/utils/accountUtils';
 import { getHardwareDeviceColor } from '@onekeyhq/shared/src/utils/hardwareDeviceColors';
@@ -31,6 +33,7 @@ import {
   DeviceBasicInfoSkeleton,
   getDeviceArtHeight,
 } from './DeviceDetailsFrame';
+import { showYmvein3DModelDialog } from './DeviceSectionYmvein';
 import { DeviceUpdateLink } from './DeviceUpdateLink';
 
 function Dot() {
@@ -166,6 +169,19 @@ function DeviceBasicInfo({
           />
         </YStack>
         {showStatus && showFirmwareUpdate ? <DeviceUpdateLink /> : null}
+        {deviceType === 'pro' && isYmveinPalmDemoEnabled() ? (
+          <XStack mt="$2">
+            <Button
+              size="small"
+              variant="tertiary"
+              icon="CubeOutline"
+              onPress={showYmvein3DModelDialog}
+              testID="ymvein-header-view-3d"
+            >
+              查看 3D 模型
+            </Button>
+          </XStack>
+        ) : null}
       </YStack>
     </XStack>
   );

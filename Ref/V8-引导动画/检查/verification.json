@@ -1,0 +1,34 @@
+{
+  "clean": {
+    "width": 1200,
+    "height": 960,
+    "avg_frame_rate": "60/1",
+    "duration": "11.000000",
+    "nb_frames": "660"
+  },
+  "ui": {
+    "width": 1024,
+    "height": 1200,
+    "avg_frame_rate": "60/1",
+    "duration": "11.000000",
+    "nb_frames": "660"
+  },
+  "palmBottomY": [
+    377,
+    543,
+    543,
+    461,
+    377
+  ],
+  "seam": 0.41962644675925925,
+  "topMark": [
+    599,
+    585,
+    1176
+  ],
+  "sideMark": [
+    705,
+    648,
+    152
+  ]
+}

@@ -14,20 +14,13 @@ import { appLocale } from '../locale/appLocale';
 import platformEnv from '../platformEnv';
 import { memoizee } from '../utils/cacheUtils';
 
-import type { IBiologyAuth } from './types';
+import type { IBiologyAuth, IYmveinDeviceInfo } from './types';
 import type {
   LocalAuthenticationError,
   LocalAuthenticationResult,
 } from 'expo-local-authentication';
 
-type IOneKeyYmveinCheckRes = {
-  available?: boolean;
-  permissionPending?: boolean;
-  busy?: boolean;
-  deviceId?: string;
-  userCount?: number;
-  error?: string;
-};
+type IOneKeyYmveinCheckRes = IYmveinDeviceInfo;
 
 type IOneKeyYmveinIdentifyRes = {
   success?: boolean;
@@ -154,10 +147,26 @@ export const cancelBiologyAuthenticate = () => {
   ymveinMod?.cancelIdentify();
 };
 
+export const getYmveinDeviceInfo = async (): Promise<
+  IYmveinDeviceInfo | undefined
+> => {
+  const ymveinMod = getYmveinNativeModule();
+  if (!ymveinMod) return undefined;
+  try {
+    return await ymveinMod.checkAvailability();
+  } catch (error) {
+    return {
+      available: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+};
+
 const biologyAuth: IBiologyAuth = {
   isSupportBiologyAuth,
   biologyAuthenticate,
   getBiologyAuthType,
   cancelBiologyAuthenticate,
+  getYmveinDeviceInfo,
 };
 export default biologyAuth;

@@ -27,11 +27,13 @@ import {
   useMedia,
   usePopoverContext,
 } from '@onekeyhq/components';
+import { YmveinPalmModel } from '@onekeyhq/kit/src/components/YmveinPalm';
 import { useOnboardingDeviceScanErrorHandler } from '@onekeyhq/kit/src/hooks/useOnboardingDeviceScanErrorHandler';
 import { usePromptWebDeviceAccess } from '@onekeyhq/kit/src/hooks/usePromptWebDeviceAccess';
 import { showIntercom } from '@onekeyhq/kit/src/views/Intercom/client';
 import { useSettingsPersistAtom } from '@onekeyhq/kit-bg/src/states/jotai/atoms';
 import { HARDWARE_TROUBLESHOOTING_URL } from '@onekeyhq/shared/src/config/appConfig';
+import { isYmveinPalmDemoEnabled } from '@onekeyhq/shared/src/config/demoMockConfig';
 import { isOneKeyHardwareError } from '@onekeyhq/shared/src/errors/utils/deviceErrorUtils';
 import bleManagerInstance from '@onekeyhq/shared/src/hardware/bleManager';
 import { checkBLEPermissions } from '@onekeyhq/shared/src/hardware/blePermissions';
@@ -490,11 +492,15 @@ function BluetoothCard({
               />
             </YStack>
           </YStack>
-          <LottieView
-            source={require('@onekeyhq/kit/assets/animations/bluetooth_signal_spreading.json')}
-            width={320}
-            height={320}
-          />
+          {isYmveinPalmDemoEnabled() ? (
+            <YmveinPalmModel w={320} h={320} light="idle" />
+          ) : (
+            <LottieView
+              source={require('@onekeyhq/kit/assets/animations/bluetooth_signal_spreading.json')}
+              width={320}
+              height={320}
+            />
+          )}
         </YStack>
       </ConnectionIndicator.Animation>
       <ConnectionIndicator.Content>
@@ -535,6 +541,11 @@ function BluetoothCard({
 }
 
 function DeviceVideo({ deviceTypeItems }: { deviceTypeItems: EDeviceType[] }) {
+  const isYmveinPalm = useMemo(
+    () =>
+      isYmveinPalmDemoEnabled() && deviceTypeItems.includes(EDeviceType.Pro),
+    [deviceTypeItems],
+  );
   const isPro2 = useMemo(
     () => deviceTypeItems.includes(EDeviceType.Pro2),
     [deviceTypeItems],
@@ -586,6 +597,11 @@ function DeviceVideo({ deviceTypeItems }: { deviceTypeItems: EDeviceType[] }) {
     }
     return require('@onekeyhq/kit/assets/onboarding/ProW-D.mp4') as IVideoSource;
   }, [isClassic, isMini, isNeo, isPro2, isTouch]);
+
+  if (isYmveinPalm) {
+    // DEMO_ONLY: interactive 3D replica of the YMVEIN palm-vein accessory.
+    return <YmveinPalmModel w="100%" h="100%" light="idle" />;
+  }
 
   return (
     <Video

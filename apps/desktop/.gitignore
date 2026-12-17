@@ -41,3 +41,5 @@ resources/icons/Assets.car
 resources/icons/OneKeyLogo.icns
 
 package-lock.json
+
+build-electron-ymvein/
